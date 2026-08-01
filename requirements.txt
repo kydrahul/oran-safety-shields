@@ -1,0 +1,6 @@
+numpy==2.0.0
+pandas>=2.0.0
+matplotlib>=3.7.0
+cvxpy>=1.4.0
+osqp>=0.6.3
+scipy>=1.11.0
