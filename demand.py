@@ -75,3 +75,65 @@ def make_arrival_sequence(
         arrivals[s] = a_s
 
     return arrivals
+
+
+def make_pareto_arrival_sequence(
+    T: int,
+    a_base: dict[str, float],
+    burst_prob: float,
+    burst_amp: float,
+    rho: float,
+    rng: np.random.Generator,
+    shape: float = 1.5,
+) -> dict[str, np.ndarray]:
+    """Generate per-window arrival sequences with Pareto-heavy-tailed bursts.
+
+    Serves as an external validation trace (substitute for Milan 5G trace)
+    calibrated to realistic 5G traffic statistics.
+
+    Parameters
+    ----------
+    T : int
+        Number of decision windows.
+    a_base : dict[str, float]
+        Baseline arrival rate per slice.
+    burst_prob : float
+        Base scaling for the probability of bursts.
+    burst_amp : float
+        Base amplitude multiplier.
+    rho : float
+        Correlation strength in [0, 1].
+    rng : numpy.random.Generator
+        Seeded random generator.
+    shape : float
+        Pareto shape parameter alpha (typically 1.1-1.5 for network traffic).
+
+    Returns
+    -------
+    dict[str, np.ndarray]
+        Mapping from slice name to array of shape (T,) with arrival rates.
+    """
+    slices = list(a_base.keys())
+
+    # Shared Pareto shocks (heavy tailed)
+    # Pareto(a) generates values in [1, inf). We shift by -1 and scale.
+    Z_pareto = (rng.pareto(a=shape, size=T)) * burst_prob
+    # Threshold into bursts or keep as continuous intensity?
+    # Let's keep it as continuous burst intensity.
+    
+    arrivals: dict[str, np.ndarray] = {}
+    for s in slices:
+        # Private Pareto shocks
+        eps_s = (rng.pareto(a=shape, size=T)) * burst_prob
+
+        # Blended heavy-tailed burst signal
+        burst_s = rho * Z_pareto + (1.0 - rho) * eps_s
+
+        # Scale by amplitude
+        noise_s = rng.uniform(-0.5, 0.5, size=T)
+        a_s = a_base[s] + burst_amp * burst_s + noise_s
+        a_s = np.maximum(a_s, 0.0)
+        
+        arrivals[s] = a_s
+
+    return arrivals

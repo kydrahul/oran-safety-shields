@@ -15,11 +15,11 @@ import numpy as np
 import pandas as pd
 
 from config import SimConfig
-from demand import make_arrival_sequence
+from demand import make_arrival_sequence, make_pareto_arrival_sequence
 from dynamics import service_rate, step_queue, latency
 from metrics import RunMetrics
-from policy import proportional_fair, compute_per_agent_caps, compute_ewma_caps
-from shields import no_shield, per_agent_shield, joint_qp_shield
+from policy import proportional_fair, compute_per_agent_caps, compute_ewma_caps, greedy_manager
+from shields import no_shield, per_agent_shield, joint_qp_shield, greedy_agent_shield
 
 
 def run_single_episode(
@@ -27,6 +27,7 @@ def run_single_episode(
     condition: str,
     rng: np.random.Generator,
     collect_traces: bool = False,
+    use_pareto: bool = False,
 ) -> RunMetrics | tuple[RunMetrics, dict]:
     """Simulate one episode under a given condition.
 
@@ -48,10 +49,16 @@ def run_single_episode(
     T = cfg.T
     B = cfg.B
 
-    arrivals = make_arrival_sequence(
-        T=T, a_base=cfg.a_base, burst_prob=cfg.burst_prob,
-        burst_amp=cfg.burst_amp, rho=cfg.rho, rng=rng,
-    )
+    if use_pareto:
+        arrivals = make_pareto_arrival_sequence(
+            T=T, a_base=cfg.a_base, burst_prob=cfg.burst_prob,
+            burst_amp=cfg.burst_amp, rho=cfg.rho, rng=rng,
+        )
+    else:
+        arrivals = make_arrival_sequence(
+            T=T, a_base=cfg.a_base, burst_prob=cfg.burst_prob,
+            burst_amp=cfg.burst_amp, rho=cfg.rho, rng=rng,
+        )
 
     queues = {"vr": 0.0, "embb": 0.0}
     d_prev = dict(cfg.a_base)   # demand at t-1 (init with baseline)
@@ -84,6 +91,12 @@ def run_single_episode(
         elif condition == "joint_qp":
             b_proposed = proportional_fair(d_prev, B)
             b, info = joint_qp_shield(b_proposed, B, cfg.b_min, cfg.b_max)
+
+        elif condition == "greedy_shield":
+            # The manager requests max B for all, shield caps it.
+            b_proposed = greedy_manager(list(queues.keys()), B)
+            caps = compute_per_agent_caps(d_prev, d_prev2, B)
+            b, info = greedy_agent_shield(b_proposed, caps)
 
         else:
             raise ValueError(f"Unknown condition: {condition}")
@@ -143,6 +156,7 @@ def run_experiment(
     cfg: SimConfig,
     conditions: list[tuple[str, float]],
     n_seeds: int,
+    use_pareto: bool = False,
 ) -> pd.DataFrame:
     """Run all conditions x seeds and return a tidy DataFrame.
 
@@ -172,7 +186,7 @@ def run_experiment(
         for seed in range(n_seeds):
             run_idx += 1
             rng = np.random.default_rng(seed)
-            metrics = run_single_episode(cfg_run, cond_name, rng)
+            metrics = run_single_episode(cfg_run, cond_name, rng, use_pareto=use_pareto)
             summary = metrics.summary()
 
             row = {
@@ -195,6 +209,7 @@ def run_rho_sweep(
     rho_values: list[float],
     condition: str,
     n_seeds: int,
+    use_pareto: bool = False,
 ) -> pd.DataFrame:
     """Sweep rho for a single condition.
 

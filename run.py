@@ -35,6 +35,8 @@ def main():
         ("per_agent", 0.8),
         ("per_agent_ewma", 0.0),
         ("per_agent_ewma", 0.8),
+        ("greedy_shield", 0.0),
+        ("greedy_shield", 0.8),
         ("joint_qp", 0.0),
         ("joint_qp", 0.8),
     ]
@@ -87,6 +89,29 @@ def main():
         "mean_latency_embb": "mean",
     }).reset_index()
     print(agg_pb.to_string(index=False))
+
+    print("\n" + "=" * 70)
+    
+    # 4. Pareto Trace Validation
+    print("\n-- 4. Pareto Trace Validation --\n")
+    pareto_conditions = [
+        ("no_shield", 0.8),
+        ("per_agent", 0.8),
+        ("per_agent_ewma", 0.8),
+        ("greedy_shield", 0.8),
+        ("joint_qp", 0.8),
+    ]
+    df_pareto = run_experiment(cfg, pareto_conditions, n_seeds=args.seeds, use_pareto=True)
+    df_pareto.to_csv("results/pareto_trace.csv", index=False)
+    print("  Saved: results/pareto_trace.csv")
+
+    print("\n  Pareto Trace Summary:")
+    agg_pareto = df_pareto.groupby(["condition"]).agg({
+        "budget_viol_rate": "mean",
+        "mean_latency_vr": "mean",
+        "mean_latency_embb": "mean",
+    }).reset_index()
+    print(agg_pareto.to_string(index=False))
 
     print("\n" + "=" * 70)
     print("FULL RUN COMPLETE")

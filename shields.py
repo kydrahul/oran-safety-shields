@@ -83,11 +83,47 @@ def per_agent_shield(
         # Floor at 0 (queue might be 0, cap might be negative in edge cases)
         b[s] = max(b[s], 0.0)
 
-    return b, {
+    info = {
         "intervened": True,
-        "caps": dict(caps),
+        "caps": caps,
         "per_slice_proposals": dict(b),
     }
+    return b, info
+
+
+def greedy_agent_shield(
+    b_proposed: dict[str, float],
+    caps: dict[str, float],
+) -> tuple[dict[str, float], dict]:
+    """Independent greedy local proposals capped by per-agent shields.
+
+    Unlike `per_agent_shield` which calculates its own proposal `q/k`,
+    this takes a pre-computed `b_proposed` from a slice manager (e.g. Greedy
+    manager requesting full budget B) and caps it.
+
+    Parameters
+    ----------
+    b_proposed : dict[str, float]
+        The allocation requested by each agent.
+    caps : dict[str, float]
+        The max allocation allowed by the shield.
+
+    Returns
+    -------
+    tuple[dict[str, float], dict]
+        (b_capped, info)
+    """
+    b = {}
+    for s in b_proposed:
+        b[s] = min(b_proposed[s], caps[s])
+        b[s] = max(b[s], 0.0)
+        
+    info = {
+        "intervened": True,
+        "caps": caps,
+        "per_slice_proposals": dict(b),
+    }
+    return b, info
 
 
 def joint_qp_shield(

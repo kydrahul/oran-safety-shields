@@ -159,3 +159,25 @@ def compute_ewma_caps(
 
     return caps
 
+
+def greedy_manager(slices: list[str], B: float) -> dict[str, float]:
+    """A naive greedy slice manager that always requests the maximum budget.
+
+    Used to construct the Greedy+Shield baseline to prove that the slice
+    manager policy (like EWMA-1 tracking q(t)) does useful work compared
+    to a heuristic that simply demands as much as the shield allows.
+
+    Parameters
+    ----------
+    slices : list[str]
+        List of slice names.
+    B : float
+        Global resource budget.
+
+    Returns
+    -------
+    dict[str, float]
+        Allocation requesting the full budget B for every slice.
+    """
+    return {s: B for s in slices}
+
