@@ -39,6 +39,10 @@ def main():
         ("greedy_shield", 0.8),
         ("joint_qp", 0.0),
         ("joint_qp", 0.8),
+        ("primal_dual", 0.0),
+        ("primal_dual", 0.8),
+        ("consensus", 0.0),
+        ("consensus", 0.8),
     ]
     df_main = run_experiment(cfg, conditions, n_seeds=args.seeds)
     df_main.to_csv("results/main_experiment.csv", index=False)
@@ -112,6 +116,47 @@ def main():
         "mean_latency_embb": "mean",
     }).reset_index()
     print(agg_pareto.to_string(index=False))
+
+    print("\n" + "=" * 70)
+    
+    # 5. MMPP Trace Validation (New Baseline)
+    print("\n-- 5. MMPP Trace Validation --\n")
+    mmpp_conditions = [
+        ("no_shield", 0.8),
+        ("per_agent", 0.8),
+        ("per_agent_ewma", 0.8),
+        ("greedy_shield", 0.8),
+        ("joint_qp", 0.8),
+        ("primal_dual", 0.8),
+    ]
+    df_mmpp = run_experiment(cfg, mmpp_conditions, n_seeds=args.seeds, use_mmpp=True)
+    df_mmpp.to_csv("results/mmpp_trace.csv", index=False)
+    print("  Saved: results/mmpp_trace.csv")
+
+    print("\n  MMPP Trace Summary:")
+    agg_mmpp = df_mmpp.groupby(["condition"]).agg({
+        "budget_viol_rate": "mean",
+        "mean_latency_vr": "mean",
+        "mean_latency_embb": "mean",
+    }).reset_index()
+    print(agg_mmpp.to_string(index=False))
+
+    print("\n" + "=" * 70)
+    
+    # 6. Alpha Sensitivity Sweep for Consensus
+    print("\n-- 6. Alpha Sensitivity Sweep (Consensus) --\n")
+    alpha_values = [0.1, 0.3, 0.5, 0.7]
+    rows_a = []
+    for alpha in alpha_values:
+        cfg_alpha = replace(cfg, ewma_alpha=alpha)
+        df_alpha = run_experiment(cfg_alpha, [("consensus", 0.8)], n_seeds=args.seeds)
+        df_alpha["alpha"] = alpha
+        rows_a.append(df_alpha)
+    
+    df_alpha_sweep = pd.concat(rows_a, ignore_index=True)
+    df_alpha_sweep.to_csv("results/alpha_sweep.csv", index=False)
+    print("  Saved: results/alpha_sweep.csv")
+    print(df_alpha_sweep.groupby("alpha")["budget_viol_rate"].mean().reset_index().to_string(index=False))
 
     print("\n" + "=" * 70)
     print("FULL RUN COMPLETE")

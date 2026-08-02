@@ -17,6 +17,82 @@ import numpy as np
 # shields to work even if cvxpy is not installed.
 
 
+def primal_dual_shield(
+    b_proposed: dict[str, float],
+    B: float,
+    b_min: dict[str, float],
+    b_max: dict[str, float],
+    max_iters: int = 100,
+    step_size: float = 0.05,
+    tol: float = 1e-4,
+) -> tuple[dict[str, float], dict]:
+    """Primal-Dual Distributed Shield.
+    
+    Implements standard dual decomposition with gradient ascent (e.g., Chang et al.).
+    Solves: min ||b - b_proposed||^2 s.t. sum(b) <= B, b_min <= b <= b_max.
+    
+    Each slice locally solves: b_s(lambda) = clip(b_proposed_s - lambda, b_min_s, b_max_s)
+    Central coordinator updates: lambda = max(0, lambda + step_size * (sum(b_s) - B))
+    
+    Parameters
+    ----------
+    b_proposed : dict[str, float]
+        Centralized proposed allocation.
+    B : float
+        Global resource budget.
+    b_min : dict[str, float]
+        Lower bounds per slice.
+    b_max : dict[str, float]
+        Upper bounds per slice.
+    max_iters : int
+        Maximum iterations for gradient ascent.
+    step_size : float
+        Step size (learning rate) for the dual update.
+    tol : float
+        Tolerance for the dual update stopping criterion.
+        
+    Returns
+    -------
+    tuple[dict[str, float], dict]
+        (b_optimal, info)
+    """
+    slices = list(b_proposed.keys())
+    lam = 0.0
+    b_opt = {}
+    history = []
+    
+    for i in range(max_iters):
+        b_sum = 0.0
+        for s in slices:
+            b_s = b_proposed[s] - lam
+            b_s = max(b_min[s], min(b_s, b_max[s]))
+            b_opt[s] = b_s
+            b_sum += b_s
+            
+        history.append((lam, b_sum))
+        
+        lam_next = max(0.0, lam + step_size * (b_sum - B))
+        
+        if abs(lam_next - lam) < tol:
+            lam = lam_next
+            break
+            
+        lam = lam_next
+        
+    intervened = False
+    for s in slices:
+        if abs(b_opt.get(s, 0.0) - b_proposed.get(s, 0.0)) > 1e-6:
+            intervened = True
+            break
+            
+    info = {
+        "intervened": intervened,
+        "iterations": len(history),
+        "lam_final": lam,
+        "history": history,
+    }
+    return b_opt, info
+
 def no_shield(
     b_proposed: dict[str, float],
     **kwargs,
@@ -203,3 +279,26 @@ def joint_qp_shield(
     intervened = not np.allclose(b_opt, b_tilde, atol=1e-6)
 
     return result, {"intervened": intervened, "infeasible": False}
+
+def consensus_shield(
+    queues: dict[str, float],
+    k: dict[str, float],
+    caps: dict[str, float],
+) -> tuple[dict[str, float], dict]:
+    """Lightweight 2-step consensus shield.
+    
+    Each slice requests q_s / k_s and is bounded by a consensus cap computed
+    using neighbor's 1-step delayed EWMA.
+    """
+    b = {}
+    for s in queues:
+        greedy_request = queues[s] / k[s] if k[s] > 0 else 0.0
+        b[s] = min(greedy_request, caps[s])
+        b[s] = max(b[s], 0.0)
+
+    info = {
+        "intervened": True,
+        "caps": caps,
+        "per_slice_proposals": dict(b),
+    }
+    return b, info

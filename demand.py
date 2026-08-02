@@ -137,3 +137,79 @@ def make_pareto_arrival_sequence(
         arrivals[s] = a_s
 
     return arrivals
+
+def make_mmpp_arrival_sequence(
+    T: int,
+    a_base: dict[str, float],
+    burst_amp: float,
+    rho: float,
+    rng: np.random.Generator,
+    p_01: float = 0.05,
+    p_10: float = 0.20,
+) -> dict[str, np.ndarray]:
+    """Generate per-window arrivals using a discrete-time Markov-Modulated Poisson Process.
+    
+    Serves as an alternative realistic traffic model to the heavy-tailed Pareto model.
+    The parameters (p_01, p_10) dictate the burst frequency and duration.
+    
+    Parameters
+    ----------
+    T : int
+        Number of decision windows.
+    a_base : dict[str, float]
+        Baseline arrival rate (lambda_0) per slice.
+    burst_amp : float
+        Additional arrival rate during burst (lambda_1 = lambda_0 + burst_amp).
+    rho : float
+        Correlation strength in [0, 1].
+    rng : numpy.random.Generator
+        Seeded random generator.
+    p_01 : float
+        Probability of transitioning from Normal to Burst state.
+    p_10 : float
+        Probability of transitioning from Burst to Normal state.
+        
+    Returns
+    -------
+    dict[str, np.ndarray]
+        Arrival rates per slice.
+    """
+    slices = list(a_base.keys())
+    
+    # Generate shared Markov chain state Z(t) in {0, 1}
+    Z = np.zeros(T, dtype=np.float64)
+    state = 0
+    for t in range(1, T):
+        if state == 0:
+            if rng.random() < p_01:
+                state = 1
+        else:
+            if rng.random() < p_10:
+                state = 0
+        Z[t] = state
+
+    arrivals: dict[str, np.ndarray] = {}
+    for s in slices:
+        # Generate private Markov chain state eps_s(t)
+        eps_s = np.zeros(T, dtype=np.float64)
+        s_state = 0
+        for t in range(1, T):
+            if s_state == 0:
+                if rng.random() < p_01:
+                    s_state = 1
+            else:
+                if rng.random() < p_10:
+                    s_state = 0
+            eps_s[t] = s_state
+
+        # Blended state
+        burst_s = rho * Z + (1.0 - rho) * eps_s
+
+        # The instantaneous rate lambda(t)
+        lam_t = a_base[s] + burst_amp * burst_s
+        
+        # Arrivals are Poisson distributed with mean lam_t
+        a_s = rng.poisson(lam_t).astype(np.float64)
+        arrivals[s] = a_s
+
+    return arrivals

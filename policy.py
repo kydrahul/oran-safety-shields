@@ -17,6 +17,7 @@ from __future__ import annotations
 
 def proportional_fair(
     demands_prev: dict[str, float],
+    k: dict[str, float],
     B: float,
 ) -> dict[str, float]:
     """Centralized proportional-fair base allocation.
@@ -39,19 +40,22 @@ def proportional_fair(
         Proposed allocation per slice.  Always sums to exactly B.
     """
     slices = list(demands_prev.keys())
-    total_demand = sum(demands_prev.values())
+    # Convert demand to required PRBs
+    prb_demands = {s: demands_prev[s] / k[s] if k[s] > 0 else 0.0 for s in slices}
+    total_prb_demand = sum(prb_demands.values())
 
-    if total_demand <= 0.0:
+    if total_prb_demand <= 0.0:
         # Equal split fallback
         share = B / len(slices)
         return {s: share for s in slices}
 
-    return {s: B * demands_prev[s] / total_demand for s in slices}
+    return {s: B * prb_demands[s] / total_prb_demand for s in slices}
 
 
 def compute_per_agent_caps(
     demands_prev: dict[str, float],
     demands_prev2: dict[str, float],
+    k: dict[str, float],
     B: float,
 ) -> dict[str, float]:
     """Compute per-agent caps using stale cross-estimates (Option A).
@@ -88,21 +92,18 @@ def compute_per_agent_caps(
         These may sum to more or less than B.
     """
     slices = list(demands_prev.keys())
-    assert len(slices) == 2, "Option A stale cross-estimate requires exactly 2 slices"
 
     caps = {}
     for s in slices:
-        other = [o for o in slices if o != s][0]
+        d_own_prb = demands_prev[s] / k[s] if k[s] > 0 else 0.0
+        d_cross_prb_sum = sum(demands_prev2[o] / k[o] if k[o] > 0 else 0.0 for o in slices if o != s)
 
-        d_own = demands_prev[s]       # fresh: agent s's own demand from t-1
-        d_cross = demands_prev2[other]  # stale: other agent's demand from t-2
-
-        denom = d_own + d_cross
+        denom = d_own_prb + d_cross_prb_sum
         if denom <= 0.0:
             # Both zero -> equal split
             caps[s] = B / len(slices)
         else:
-            caps[s] = B * d_own / denom
+            caps[s] = B * d_own_prb / denom
 
     return caps
 
@@ -110,6 +111,7 @@ def compute_per_agent_caps(
 def compute_ewma_caps(
     d_ewma: dict[str, float],
     d_cross_prev: dict[str, float],
+    k: dict[str, float],
     B: float,
 ) -> dict[str, float]:
     """Compute per-agent caps using EWMA own-demand + 1-window stale cross-demand.
@@ -142,20 +144,17 @@ def compute_ewma_caps(
         Per-agent caps. May sum to more or less than B during transients.
     """
     slices = list(d_ewma.keys())
-    assert len(slices) == 2, "EWMA cap requires exactly 2 slices"
 
     caps = {}
     for s in slices:
-        other = [o for o in slices if o != s][0]
+        d_own_prb = d_ewma[s] / k[s] if k[s] > 0 else 0.0
+        d_cross_prb_sum = sum(d_cross_prev[o] / k[o] if k[o] > 0 else 0.0 for o in slices if o != s)
 
-        d_own = d_ewma[s]             # fresh EWMA of own demand
-        d_cross = d_cross_prev[other]  # 1-window stale cross-demand
-
-        denom = d_own + d_cross
+        denom = d_own_prb + d_cross_prb_sum
         if denom <= 0.0:
             caps[s] = B / len(slices)
         else:
-            caps[s] = B * d_own / denom
+            caps[s] = B * d_own_prb / denom
 
     return caps
 
@@ -181,3 +180,23 @@ def greedy_manager(slices: list[str], B: float) -> dict[str, float]:
     """
     return {s: B for s in slices}
 
+def compute_consensus_caps(
+    d_ewma_prev: dict[str, float],
+    k: dict[str, float],
+    B: float,
+) -> dict[str, float]:
+    """Compute the consensus safety cap for each slice.
+    
+    Inputs:
+        d_ewma_prev: dict {slice_id: ewma_estimate_at_t_minus_1} in demand units
+        k: dict {slice_id: spectral_efficiency} (dimensionless)
+        B: total budget in PRBs
+    Returns:
+        caps: dict {slice_id: max_PRBs_available}
+    """
+    slices = list(d_ewma_prev.keys())
+    caps = {}
+    for i in slices:
+        other_demand_prbs = sum(d_ewma_prev[j] / k[j] if k[j] > 0 else 0.0 for j in slices if j != i)
+        caps[i] = max(0.0, B - other_demand_prbs)
+    return caps

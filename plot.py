@@ -16,6 +16,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import seaborn as sns
 
 
 # --- Shared style ---------------------------------------------------------
@@ -24,13 +25,15 @@ _CONDITION_LABELS = {
     "no_shield": "No Shield",
     "per_agent": "Per-Agent (Stale)",
     "per_agent_ewma": "Per-Agent (EWMA)",
+    "consensus": "Consensus (2-Step)",
     "joint_qp": "Joint QP",
 }
-_CONDITION_ORDER = ["no_shield", "per_agent", "per_agent_ewma", "joint_qp"]
+_CONDITION_ORDER = ["no_shield", "per_agent", "per_agent_ewma", "consensus", "joint_qp"]
 _CONDITION_COLORS = {
     "no_shield": "#5B8DEF",   # blue
     "per_agent": "#EF6C5B",   # red-orange
     "per_agent_ewma": "#F5A623",  # amber
+    "consensus": "#9b59b6",   # purple
     "joint_qp": "#4ECB71",    # green
 }
 _RHO_LABELS = {0.0: "Uncorrelated", 0.8: "Correlated"}
@@ -350,6 +353,77 @@ def plot_pburst_sensitivity(
     ax.legend(frameon=False)
     ax.set_ylim(bottom=-0.01)
 
+    plt.tight_layout()
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    fig.savefig(save_path)
+    fig.savefig(save_path.replace(".pdf", ".png"))
+    plt.close(fig)
+    print(f"  Saved: {save_path} and .png")
+
+# --- Advanced plots -------------------------------------------------------
+
+def plot_latency_boxplot(
+    df: pd.DataFrame,
+    save_path: str = "figures/latency_boxplot.pdf"
+) -> None:
+    """Violin plot of latency penalty to show distribution instead of just median/mean."""
+    _setup_style()
+    fig, ax = plt.subplots(figsize=(7, 4))
+    
+    df_sub = df[df["rho"] == 0.8].copy()
+    if len(df_sub) == 0:
+        return
+        
+    cond_order = [c for c in _CONDITION_ORDER if c in df_sub["condition"].unique()]
+    
+    melted = df_sub.melt(
+        id_vars=["condition"], 
+        value_vars=["mean_latency_vr", "mean_latency_embb"],
+        var_name="slice", 
+        value_name="latency"
+    )
+    melted["slice"] = melted["slice"].map({"mean_latency_vr": "VR", "mean_latency_embb": "eMBB"})
+    
+    sns.violinplot(
+        data=melted, x="condition", y="latency", hue="slice", 
+        split=True, inner="quartile", ax=ax, palette=["#3498db", "#e74c3c"],
+        order=cond_order
+    )
+    
+    ax.set_ylabel("Mean Latency (steps)")
+    ax.set_xlabel("Condition")
+    ax.set_title(r"Latency Distribution under Correlated Traffic ($\rho=0.8$)")
+    ax.set_xticklabels([_CONDITION_LABELS.get(c, c) for c in cond_order])
+    
+    plt.tight_layout()
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    fig.savefig(save_path)
+    fig.savefig(save_path.replace(".pdf", ".png"))
+    plt.close(fig)
+    print(f"  Saved: {save_path} and .png")
+
+def plot_2d_heatmap(
+    df: pd.DataFrame,
+    save_path: str = "figures/latency_heatmap.pdf"
+) -> None:
+    """Heatmap for the 2D sweep (Scheduler vs Correlation rho)."""
+    _setup_style()
+    
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    
+    pivot_vr = df.pivot_table(index="mac_scheduler", columns="rho", values="mean_latency_vr", aggfunc="mean")
+    pivot_embb = df.pivot_table(index="mac_scheduler", columns="rho", values="mean_latency_embb", aggfunc="mean")
+    
+    sns.heatmap(pivot_vr, ax=axes[0], cmap="Blues", annot=True, fmt=".2f", cbar_kws={'label': 'VR Latency'})
+    axes[0].set_title("VR Mean Latency")
+    axes[0].set_xlabel(r"Correlation Strength ($\rho$)")
+    axes[0].set_ylabel("MAC Scheduler")
+    
+    sns.heatmap(pivot_embb, ax=axes[1], cmap="Reds", annot=True, fmt=".2f", cbar_kws={'label': 'eMBB Latency'})
+    axes[1].set_title("eMBB Mean Latency")
+    axes[1].set_xlabel(r"Correlation Strength ($\rho$)")
+    axes[1].set_ylabel("MAC Scheduler")
+    
     plt.tight_layout()
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     fig.savefig(save_path)

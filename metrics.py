@@ -19,20 +19,12 @@ class RunMetrics:
     """
 
     budget_violations: int = 0
-    sla_violations: dict = field(
-        default_factory=lambda: {"vr": 0, "embb": 0}
-    )
+    sla_violations: dict = field(default_factory=dict)
     shield_interventions: int = 0
     qp_infeasibilities: int = 0
-    total_service: dict = field(
-        default_factory=lambda: {"vr": 0.0, "embb": 0.0}
-    )
-    latencies: dict = field(
-        default_factory=lambda: {"vr": [], "embb": []}
-    )
-    allocations: dict = field(
-        default_factory=lambda: {"vr": [], "embb": []}
-    )
+    total_service: dict = field(default_factory=dict)
+    latencies: dict = field(default_factory=dict)
+    allocations: dict = field(default_factory=dict)
     # Track penalty during budget violations
     embb_penalty_greater: int = 0
     vr_penalty_greater: int = 0
@@ -87,17 +79,24 @@ class RunMetrics:
             is_violation = True
             
         if is_violation and L_ideal is not None:
-            penalty_vr = L["vr"] - L_ideal["vr"]
-            penalty_embb = L["embb"] - L_ideal["embb"]
-            if penalty_embb > penalty_vr + 1e-4:
-                self.embb_penalty_greater += 1
-            elif penalty_vr > penalty_embb + 1e-4:
-                self.vr_penalty_greater += 1
-            else:
-                self.equal_penalty += 1
+            # For penalty tracking, assume the first slice in L is prioritized (e.g., vr or slice_0)
+            # and the second is non-prioritized (e.g., embb or slice_1).
+            s_keys = list(L.keys())
+            if len(s_keys) >= 2:
+                s_pri, s_non = s_keys[0], s_keys[1]
+                penalty_pri = L[s_pri] - L_ideal[s_pri]
+                penalty_non = L[s_non] - L_ideal[s_non]
+                if penalty_non > penalty_pri + 1e-4:
+                    self.embb_penalty_greater += 1
+                elif penalty_pri > penalty_non + 1e-4:
+                    self.vr_penalty_greater += 1
+                else:
+                    self.equal_penalty += 1
 
         # --- SLA violations (per slice) ---
         for s in L:
+            if s not in self.sla_violations:
+                self.sla_violations[s] = 0
             if L[s] > L_max[s]:
                 self.sla_violations[s] += 1
 
@@ -111,12 +110,18 @@ class RunMetrics:
 
         # --- Accumulate service ---
         for s in mu:
+            if s not in self.total_service:
+                self.total_service[s] = 0.0
             self.total_service[s] += mu[s]
 
         # --- Store per-step data ---
         for s in L:
+            if s not in self.latencies:
+                self.latencies[s] = []
             self.latencies[s].append(L[s])
         for s in b:
+            if s not in self.allocations:
+                self.allocations[s] = []
             self.allocations[s].append(b[s])
 
     def summary(self) -> dict:
@@ -158,18 +163,17 @@ class RunMetrics:
         vr_penalty_frac = (self.vr_penalty_greater / self.budget_violations 
                            if self.budget_violations > 0 else 0.0)
 
-        return {
+        out = {
             "budget_viol_rate": self.budget_violations / self.T,
-            "sla_viol_rate_vr": sla_rates.get("vr", 0.0),
-            "sla_viol_rate_embb": sla_rates.get("embb", 0.0),
             "sla_viol_rate_avg": sum(sla_rates.values()) / len(sla_rates),
-            "total_service_vr": self.total_service.get("vr", 0.0),
-            "total_service_embb": self.total_service.get("embb", 0.0),
             "total_service": sum(self.total_service.values()),
-            "mean_latency_vr": mean_lats.get("vr", 0.0),
-            "mean_latency_embb": mean_lats.get("embb", 0.0),
             "shield_intervention_rate": self.shield_interventions / self.T,
             "qp_infeasibility_rate": self.qp_infeasibilities / self.T,
             "embb_penalty_fraction": embb_penalty_frac,
             "vr_penalty_fraction": vr_penalty_frac,
         }
+        for s in slices:
+            out[f"sla_viol_rate_{s}"] = sla_rates.get(s, 0.0)
+            out[f"total_service_{s}"] = self.total_service.get(s, 0.0)
+            out[f"mean_latency_{s}"] = mean_lats.get(s, 0.0)
+        return out

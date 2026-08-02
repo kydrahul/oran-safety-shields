@@ -48,6 +48,15 @@ class SimConfig:
 
     # EWMA smoothing factor for the EWMA-based independent shield
     ewma_alpha: float = 0.3
+    
+    # MAC Scheduler type: "proportional", "max_min", "weighted_pf", "priority"
+    mac_scheduler: str = "proportional"
+    
+    # Priority order for strict priority scheduling (first is highest priority)
+    priority_order: list[str] = field(default_factory=lambda: ["vr", "embb"])
+    
+    # Weights for weighted proportional fair
+    mac_weights: dict = field(default_factory=lambda: {"vr": 1.0, "embb": 1.0})
 
 
 def get_default_config() -> SimConfig:
