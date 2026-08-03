@@ -34,20 +34,20 @@ def run_episode(cfg, condition, rho, seed):
     queues = {"vr": 0.0, "embb": 0.0}
     d_prev = dict(cfg.a_base)
     d_prev2 = dict(cfg.a_base)
-    metrics = RunMetrics()
+    metrics = RunMetrics(slice_keys=["vr", "embb"])
 
     for t in range(T):
         # --- Proposal + shield ---
         if condition == "no_shield":
-            b_proposed = proportional_fair(d_prev, B)
+            b_proposed = proportional_fair(d_prev, cfg.k, B)
             b, info = no_shield(b_proposed)
 
         elif condition == "per_agent":
-            caps = compute_per_agent_caps(d_prev, d_prev2, B)
+            caps = compute_per_agent_caps(d_prev, d_prev2, cfg.k, B)
             b, info = per_agent_shield(queues, cfg.k, caps)
 
         elif condition == "joint_qp":
-            b_proposed = proportional_fair(d_prev, B)
+            b_proposed = proportional_fair(d_prev, cfg.k, B)
             b, info = joint_qp_shield(b_proposed, B, cfg.b_min, cfg.b_max)
 
         else:
@@ -85,7 +85,7 @@ def main():
     # --- Check 1: Manual 20-step loop with hand-verification ---------------
     print("\n-- CHECK 1: Manual 20-step loop (constant arrivals, no-shield) --\n")
 
-    metrics = RunMetrics()
+    metrics = RunMetrics(slice_keys=["vr", "embb"])
     q_vr, q_embb = 0.0, 0.0
     # Use constant arrivals and proportional-fair policy
     a_vr, a_embb = 4.0, 3.0
@@ -100,7 +100,7 @@ def main():
     print("  " + "-" * 72)
 
     for t in range(20):
-        b = proportional_fair(d_prev, B)
+        b = proportional_fair(d_prev, cfg.k, B)
         b_out, info = no_shield(b)
         mu = {s: service_rate(b_out[s], cfg.k[s]) for s in b_out}
         L = {s: latency({"vr": q_vr, "embb": q_embb}[s], mu[s]) for s in b_out}

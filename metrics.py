@@ -26,9 +26,13 @@ class RunMetrics:
     latencies: dict = field(default_factory=dict)
     allocations: dict = field(default_factory=dict)
     # Track penalty during budget violations
-    embb_penalty_greater: int = 0
-    vr_penalty_greater: int = 0
-    equal_penalty: int = 0
+    slice_keys: list[str] = field(default_factory=lambda: ["vr", "embb"])
+    penalty_counts: dict[str, int] = field(init=False)
+
+    def __post_init__(self):
+        self.penalty_counts = {"equal": 0}
+        for s in self.slice_keys:
+            self.penalty_counts[s] = 0
     T: int = 0  # total windows recorded
 
     def record_step(
@@ -79,19 +83,15 @@ class RunMetrics:
             is_violation = True
             
         if is_violation and L_ideal is not None:
-            # For penalty tracking, assume the first slice in L is prioritized (e.g., vr or slice_0)
-            # and the second is non-prioritized (e.g., embb or slice_1).
-            s_keys = list(L.keys())
-            if len(s_keys) >= 2:
-                s_pri, s_non = s_keys[0], s_keys[1]
-                penalty_pri = L[s_pri] - L_ideal[s_pri]
-                penalty_non = L[s_non] - L_ideal[s_non]
-                if penalty_non > penalty_pri + 1e-4:
-                    self.embb_penalty_greater += 1
-                elif penalty_pri > penalty_non + 1e-4:
-                    self.vr_penalty_greater += 1
-                else:
-                    self.equal_penalty += 1
+            # Slices within tie tolerance of the maximum penalty
+            penalties = {s: L[s] - L_ideal[s] for s in L.keys()}
+            max_p = max(penalties.values())
+            worst_s = [s for s, p in penalties.items() if max_p - p <= 1e-4]
+            
+            if len(worst_s) == 1:
+                self.penalty_counts[worst_s[0]] += 1
+            else:
+                self.penalty_counts["equal"] += 1
 
         # --- SLA violations (per slice) ---
         for s in L:
@@ -158,10 +158,8 @@ class RunMetrics:
             for s in slices
         }
         
-        embb_penalty_frac = (self.embb_penalty_greater / self.budget_violations 
-                             if self.budget_violations > 0 else 0.0)
-        vr_penalty_frac = (self.vr_penalty_greater / self.budget_violations 
-                           if self.budget_violations > 0 else 0.0)
+        # Dynamic penalty counts/fractions will be added to `out`
+        pass
 
         out = {
             "budget_viol_rate": self.budget_violations / self.T,
@@ -169,9 +167,18 @@ class RunMetrics:
             "total_service": sum(self.total_service.values()),
             "shield_intervention_rate": self.shield_interventions / self.T,
             "qp_infeasibility_rate": self.qp_infeasibilities / self.T,
-            "embb_penalty_fraction": embb_penalty_frac,
-            "vr_penalty_fraction": vr_penalty_frac,
         }
+        
+        # Export raw counts and fractions dynamically
+        for k, v in self.penalty_counts.items():
+            out[f"penalty_count_{k}"] = v
+            out[f"penalty_fraction_{k}"] = (v / self.budget_violations) if self.budget_violations > 0 else 0.0
+
+        # Legacy compatibility fallback for old scripts
+        if "vr" in self.penalty_counts and "embb" in self.penalty_counts:
+            out["vr_penalty_fraction"] = out.get("penalty_fraction_vr", 0.0)
+            out["embb_penalty_fraction"] = out.get("penalty_fraction_embb", 0.0)
+            
         for s in slices:
             out[f"sla_viol_rate_{s}"] = sla_rates.get(s, 0.0)
             out[f"total_service_{s}"] = self.total_service.get(s, 0.0)

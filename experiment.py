@@ -72,7 +72,7 @@ def run_single_episode(
     # EWMA state (initialised to baseline)
     d_ewma = dict(cfg.a_base)
     d_ewma_prev = dict(cfg.a_base)
-    metrics = RunMetrics()
+    metrics = RunMetrics(slice_keys=slices)
 
     # Optional trace collection for CDF / time-series figures
     if collect_traces:

@@ -28,7 +28,7 @@ _CONDITION_LABELS = {
     "consensus": "Consensus (2-Step)",
     "joint_qp": "Joint QP",
 }
-_CONDITION_ORDER = ["no_shield", "per_agent", "per_agent_ewma", "consensus", "joint_qp"]
+_CONDITION_ORDER = ["no_shield", "per_agent", "joint_qp"]
 _CONDITION_COLORS = {
     "no_shield": "#5B8DEF",   # blue
     "per_agent": "#EF6C5B",   # red-orange
