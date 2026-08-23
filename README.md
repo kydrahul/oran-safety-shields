@@ -1,10 +1,4 @@
-# O-RAN Safety Shields: Factored vs. Centralised
-
-**IEEE MAPCON 2026** — Simulation codebase for the paper  
-*"Factored vs. Centralised Safety Shields in O-RAN Slicing: A Fairness-Cost Trade-off under Correlated Demand"*
-
-**Authors:** Rahul Barma · Palak Vastrakar · Punya P. Paltani  
-**Institution:** IIIT Naya Raipur, Raipur, India
+# O-RAN Safety Shields: Factored vs. Centralised Safety Shields in O-RAN Slicing: A Fairness-Cost Trade-off under Correlated Demand
 
 ---
 
