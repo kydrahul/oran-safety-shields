@@ -1,30 +1,57 @@
-"""Generate Figure 6: Consensus K-sweep plot for the paper."""
+"""Generate Figure 4: Latency Asymmetry vs Spectral-Efficiency Ratio (kappa).
+
+Reads from results/k_pooled_analysis.csv — event-weighted pooled fractions
+over 100 seeds. Produces the figure referenced as Fig. 4 in the paper.
+"""
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.use('Agg')
 
-df = pd.read_csv("results/consensus_k_sweep.csv")
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.size": 10,
+    "axes.labelsize": 10,
+    "axes.titlesize": 11,
+    "xtick.labelsize": 9,
+    "ytick.labelsize": 9,
+    "legend.fontsize": 10,
+})
 
-fig, ax = plt.subplots(figsize=(4.5, 3.2))
+df = pd.read_csv("results/k_pooled_analysis.csv")
 
-markers = {2: 'o', 10: 's', 50: '^'}
-colors = {2: '#e74c3c', 10: '#3498db', 50: '#2ecc71'}
+# Drop the duplicate main_experiment row (NaN k_ratio)
+df = df.dropna(subset=["k_ratio"]).reset_index(drop=True)
 
-for N in [2, 10, 50]:
-    sub = df[df["N"] == N].groupby("K")["budget_viol_rate"].mean().reset_index()
-    ax.plot(sub["K"], sub["budget_viol_rate"] * 100,
-            marker=markers[N], color=colors[N], linewidth=2,
-            markersize=7, label=f"$N={N}$")
+k_vals = df["k_ratio"].values
+embb_pct = df["pooled_embb_frac"].values * 100
 
-ax.set_xlabel("Consensus horizon $K$ (Jacobi rounds)", fontsize=10)
-ax.set_ylabel("Budget violation rate (%)", fontsize=10)
-ax.set_xticks([0, 1, 2, 3])
-ax.legend(fontsize=9, framealpha=0.9)
+fig, ax = plt.subplots(figsize=(4.8, 3.4))
+
+ax.plot(k_vals, embb_pct,
+        marker='o', color='#e74c3c', linewidth=2.2,
+        markersize=8, label=r"eMBB-worse fraction")
+
+# 50% equal-penalty reference line
+ax.axhline(50, color='#7f8c8d', linestyle='--', linewidth=1.2, label="Equal penalty (50%)")
+
+# Annotate each data point
+for k, y in zip(k_vals, embb_pct):
+    ax.annotate(f"{y:.1f}%", xy=(k, y), xytext=(0, 8),
+                textcoords="offset points", ha='center', fontsize=9)
+
+ax.set_xlabel(r"Spectral-efficiency ratio $\kappa = k_S / k_{S'}$")
+ax.set_ylabel("eMBB-worse events (%)")
+ax.set_title(r"Latency Asymmetry vs $\kappa$")
+ax.set_xticks(k_vals)
+ax.set_xticklabels([f"{k:.2f}" for k in k_vals])
+ax.set_ylim(0, 110)
+ax.legend(framealpha=0.9)
 ax.grid(True, alpha=0.3)
-ax.set_ylim(-2, 105)
 
 plt.tight_layout()
 plt.savefig("figures/k_sweep.png", dpi=300, bbox_inches='tight')
 plt.savefig("figures/k_sweep.pdf", bbox_inches='tight')
 print("Saved figures/k_sweep.png and figures/k_sweep.pdf")
+print(f"kappa values: {list(k_vals)}")
+print(f"eMBB-worse %: {[f'{v:.1f}' for v in embb_pct]}")

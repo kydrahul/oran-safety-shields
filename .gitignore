@@ -1,8 +1,32 @@
-paper/
+# ── Python ───────────────────────────────────────────────
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
 .env
 .venv
 venv/
 env/
 .pytest_cache/
+
+# ── LaTeX build artefacts ────────────────────────────────
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# ── LaTeX source (paper/ kept local-only; PDF not pushed) ──
+paper/*.tex
+paper/*.pdf
+paper/update_grammar.py
+
+# ── Trash directory ──────────────────────────────────────
+trash/
+
+# ── OS artefacts ─────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini

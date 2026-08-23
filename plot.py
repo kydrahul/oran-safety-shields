@@ -23,18 +23,20 @@ import seaborn as sns
 
 _CONDITION_LABELS = {
     "no_shield": "No Shield",
-    "per_agent": "Per-Agent (Stale)",
+    "greedy_shield": "Greedy (Unconstrained)",
+    "per_agent": "Factored (Per-Agent)",
     "per_agent_ewma": "Per-Agent (EWMA)",
     "consensus": "Consensus (2-Step)",
     "joint_qp": "Joint QP",
 }
-_CONDITION_ORDER = ["no_shield", "per_agent", "joint_qp"]
+_CONDITION_ORDER = ["greedy_shield", "per_agent", "joint_qp"]
 _CONDITION_COLORS = {
-    "no_shield": "#5B8DEF",   # blue
-    "per_agent": "#EF6C5B",   # red-orange
-    "per_agent_ewma": "#F5A623",  # amber
-    "consensus": "#9b59b6",   # purple
-    "joint_qp": "#4ECB71",    # green
+    "no_shield": "#5B8DEF",      # blue
+    "greedy_shield": "#5B8DEF",  # blue (same as no_shield for visual continuity)
+    "per_agent": "#EF6C5B",      # red-orange
+    "per_agent_ewma": "#F5A623", # amber
+    "consensus": "#9b59b6",      # purple
+    "joint_qp": "#4ECB71",       # green
 }
 _RHO_LABELS = {0.0: "Uncorrelated", 0.8: "Correlated"}
 
@@ -55,11 +57,11 @@ def _setup_style():
     plt.rcParams.update({
         "font.family": "serif",
         "font.size": 10,
-        "axes.labelsize": 11,
-        "axes.titlesize": 12,
+        "axes.labelsize": 10,
+        "axes.titlesize": 11,
         "xtick.labelsize": 9,
         "ytick.labelsize": 9,
-        "legend.fontsize": 8,
+        "legend.fontsize": 10,
         "figure.dpi": 150,
         "savefig.dpi": 300,
         "savefig.bbox": "tight",
@@ -95,7 +97,7 @@ def plot_main_figure(
     bar_width = 0.18
     x = np.arange(n_groups)
 
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=False)
+    fig, axes = plt.subplots(2, 1, figsize=(4.8, 4.2), sharey=False)
     ax0, ax1 = axes
 
     # Panel 0: Budget Violation Rate
@@ -144,7 +146,7 @@ def plot_main_figure(
 
     handles, labels = ax0.get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=n_bars,
-               bbox_to_anchor=(0.5, 1.02), frameon=False)
+               bbox_to_anchor=(0.5, 1.05), frameon=False, prop={'size': 12})
     plt.tight_layout(rect=[0, 0, 1, 0.93])
 
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
@@ -163,9 +165,9 @@ def plot_supplementary_figure(
     """Line plot: budget violation rate vs rho for both factored shields."""
     _setup_style()
 
-    fig, ax = plt.subplots(figsize=(5, 3.5))
+    fig, ax = plt.subplots(figsize=(4.8, 3.5))
 
-    for cond in ["per_agent", "per_agent_ewma"]:
+    for cond in ["per_agent"]:
         cond_df = df_sweep[df_sweep["condition"] == cond]
         if len(cond_df) == 0:
             continue
@@ -300,11 +302,11 @@ def plot_time_series(
 
     ax_q.set_ylabel("eMBB Queue Length")
     ax_q.set_title("Queue Dynamics and Budget Usage (Seed 0)")
-    ax_q.legend(frameon=False, fontsize=7)
+    ax_q.legend(frameon=False, fontsize=8)
 
     ax_b.set_ylabel(r"$\sum b_s$ (Total Allocation)")
     ax_b.set_xlabel("Decision Window (t)")
-    ax_b.legend(frameon=False, fontsize=7)
+    ax_b.legend(frameon=False, fontsize=8)
     if T:
         ax_b.set_xlim(0, T)
 
@@ -368,7 +370,7 @@ def plot_latency_boxplot(
 ) -> None:
     """Violin plot of latency penalty to show distribution instead of just median/mean."""
     _setup_style()
-    fig, ax = plt.subplots(figsize=(7, 4))
+    fig, ax = plt.subplots(figsize=(4.8, 3.5))
     
     df_sub = df[df["rho"] == 0.8].copy()
     if len(df_sub) == 0:
