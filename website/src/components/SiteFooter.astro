@@ -1,10 +1,10 @@
 ---
 interface Props {
-  /** `navy` (default) frames the detail pages; `beige` matches the light landing page. */
+  /** `beige` (default) matches the light research pages; `navy` is retained for a dark variant. */
   tone?: 'navy' | 'beige';
 }
 
-const { tone = 'navy' } = Astro.props;
+const { tone = 'beige' } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const homeHref = base ? `${base}/` : '/';

@@ -180,8 +180,8 @@ for (const p of allPages) {
     footerNeeds.filter((h) => !footerHrefs.includes(h)).join(', '),
   );
   check(
-    `${p.url}: footer tone matches the page (beige landing, navy detail)`,
-    p.id === 'overview' ? footer.includes('site-footer--beige') : footer.includes('site-footer') && !footer.includes('site-footer--beige'),
+    `${p.url}: footer uses the warm beige tone`,
+    footer.includes('site-footer--beige'),
     '',
   );
 }

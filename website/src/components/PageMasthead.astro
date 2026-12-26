@@ -49,13 +49,13 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
     position: relative;
     overflow: hidden;
     padding: 40px 0 44px;
-    background-color: #081c2f;
+    background-color: var(--sand-100);
     background-image:
-      linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      linear-gradient(rgba(80, 64, 42, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(80, 64, 42, 0.055) 1px, transparent 1px);
     background-size: 72px 72px;
-    color: #c6d4e2;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--slate-700);
+    border-bottom: 1px solid var(--sand-300);
   }
 
   .crumbs {
@@ -66,22 +66,22 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
     margin-bottom: 30px;
     font-size: 0.76rem;
     line-height: 1.5;
-    color: #829cb4;
+    color: var(--slate-500);
   }
 
   .crumbs a {
-    color: #b4c9dc;
+    color: var(--umber-700);
     text-decoration: none;
   }
 
   .crumbs a:hover {
-    color: #fff;
+    color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
   .crumb-sep {
-    color: #486884;
+    color: #b9aa91;
   }
 
   .page-section {
@@ -90,13 +90,13 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
     font-weight: 650;
     letter-spacing: 0.15em;
     text-transform: uppercase;
-    color: #f0b35d;
+    color: var(--amber-800);
   }
 
   .page-title {
     max-width: 900px;
     margin-top: 12px;
-    color: #fff;
+    color: var(--ink);
     font-family: var(--font-serif);
     font-size: clamp(2.05rem, 4.2vw, 3.25rem);
     font-weight: 520;
@@ -110,7 +110,7 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
     margin-top: 16px;
     font-size: 1.03rem;
     line-height: 1.7;
-    color: #b9cbdb;
+    color: var(--slate-600);
   }
 
   .page-origin {
@@ -122,14 +122,14 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
     font-size: 0.72rem;
     letter-spacing: 0.01em;
     line-height: 1.5;
-    color: #8fa9c1;
+    color: var(--umber-700);
   }
 
   .page-origin::before {
     content: '';
     width: 18px;
     height: 1px;
-    background: #486884;
+    background: var(--umber-600);
   }
 
   .page-toc {
@@ -139,7 +139,7 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
     gap: 8px 18px;
     margin-top: 26px;
     padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid #d9cfbc;
   }
 
   .toc-label {
@@ -148,7 +148,7 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
     font-weight: 700;
     letter-spacing: 0.13em;
     text-transform: uppercase;
-    color: #7f99b0;
+    color: var(--umber-700);
   }
 
   .toc-list {
@@ -166,11 +166,11 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
   .toc-list li + li::before {
     content: '·';
     margin: 0 10px;
-    color: #486884;
+    color: #b9aa91;
   }
 
   .toc-list a {
-    color: #d4e0ec;
+    color: var(--slate-700);
     font-size: 0.83rem;
     font-weight: 500;
     line-height: 1.5;
@@ -178,7 +178,7 @@ const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
   }
 
   .toc-list a:hover {
-    color: #fff;
+    color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
