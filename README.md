@@ -58,4 +58,4 @@ The website is a build-time rendered static site with local fonts, figures, and 
 
 ## Publication status
 
-The paper is for IEEE MAPCON 2026. The IEEE proceedings are not yet published, so the paper PDF, citation details and BibTeX are not hosted; citation details and BibTeX will be added after publication.
+The paper is for IEEE MAPCON 2026. The IEEE proceedings are not yet published, so the paper, citation details and BibTeX are not hosted; citation details and BibTeX will be added after publication.
