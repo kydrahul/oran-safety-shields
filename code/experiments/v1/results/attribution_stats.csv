@@ -1,0 +1,19 @@
+rho,category,label,n_events,share,share_ci_low,share_ci_high
+0.0,stale_cross_only,Stale cross-slice only (disappears with current cross),743,0.2268702290076336,0.21350994763449593,0.23984002102571347
+0.0,own_demand_only,Own-demand residual (persists; residual overshoot >= original),1335,0.4076335877862595,0.3921873522225725,0.423296583971872
+0.0,combined,Combined (persists; current cross reduces overshoot),1197,0.3654961832061069,0.3511777301927195,0.38070490230447057
+0.2,stale_cross_only,Stale cross-slice only (disappears with current cross),594,0.24444444444444444,0.22855925013688266,0.2604253002657658
+0.2,own_demand_only,Own-demand residual (persists; residual overshoot >= original),955,0.39300411522633744,0.37531803927135693,0.41103801760645237
+0.2,combined,Combined (persists; current cross reduces overshoot),881,0.3625514403292181,0.3448683913588078,0.38059716697685164
+0.4,stale_cross_only,Stale cross-slice only (disappears with current cross),254,0.13539445628997868,0.11968995977616667,0.15124350763084946
+0.4,own_demand_only,Own-demand residual (persists; residual overshoot >= original),1068,0.5692963752665245,0.5489981638255866,0.5906623963736003
+0.4,combined,Combined (persists; current cross reduces overshoot),554,0.2953091684434968,0.2765504892808859,0.3141307092665788
+0.6,stale_cross_only,Stale cross-slice only (disappears with current cross),376,0.11612106238418778,0.10225442665169404,0.13014785574343077
+0.6,own_demand_only,Own-demand residual (persists; residual overshoot >= original),1865,0.5759728227300803,0.5605688509441937,0.590797376249807
+0.6,combined,Combined (persists; current cross reduces overshoot),997,0.30790611488573194,0.2920071825073722,0.32398285740077054
+0.8,stale_cross_only,Stale cross-slice only (disappears with current cross),586,0.15949918345127925,0.14620193509456553,0.17285565726874264
+0.8,own_demand_only,Own-demand residual (persists; residual overshoot >= original),1562,0.4251497005988024,0.410654696466801,0.4391702248925033
+0.8,combined,Combined (persists; current cross reduces overshoot),1526,0.41535111594991836,0.395336057614425,0.4360704925166213
+1.0,stale_cross_only,Stale cross-slice only (disappears with current cross),886,0.20575940548072458,0.1932693442762622,0.21756294268805904
+1.0,own_demand_only,Own-demand residual (persists; residual overshoot >= original),1690,0.3924756154203437,0.3791945538007171,0.40595400786839625
+1.0,combined,Combined (persists; current cross reduces overshoot),1730,0.4017649790989317,0.38607291826997076,0.41768599957568064

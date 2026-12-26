@@ -1,0 +1,140 @@
+---
+import SectionHead from './SectionHead.astro';
+import Math from './Math.astro';
+---
+
+<section class="section section--white" id="derivations" aria-labelledby="derivations-title">
+  <div class="wrap">
+    <SectionHead
+      id="derivations-title"
+      number="03"
+      kicker="Derivations"
+      title="Equations for budget overruns, the structural zero, and the latency penalty."
+    >
+      <p>
+        Three short arguments show why factored caps can exceed the shared budget, why Joint-QP cannot
+        violate it, and why proportional scaling adds more incremental latency to the lower-efficiency
+        slice.
+      </p>
+    </SectionHead>
+
+    <div class="deriv-list">
+      <details class="fig-details deriv">
+        <summary>Why factored caps can exceed the shared budget</summary>
+        <div class="fig-details-body">
+          <ul class="points">
+            <li><Math tex="d_s(t) = a_s(t)/k_s" /> is slice <Math tex="s" />’s demand in PRBs.</li>
+            <li>The factored shield computes each cap independently.</li>
+          </ul>
+          <div class="eq-box">
+            <Math tex="B_s^{\\max}(t) = B\\,\\frac{d_s(t-1)}{d_s(t-1) + d_{-s}(t-2)}, \\qquad b_s(t) = \\min\\!\\big(q_s(t)/k_s,\\; B_s^{\\max}(t)\\big)" display />
+          </div>
+          <ul class="points">
+            <li><Math tex="x_s" /> is own demand at <Math tex="t-1" />. <Math tex="y_s" /> is the cross-slice demand the cap uses.</li>
+            <li>The caps can sum above the budget when stale cross-slice demand is combined with current own demand.</li>
+          </ul>
+          <div class="eq-box">
+            <Math tex="C_{\\mathrm{vr}} + C_{\\mathrm{embb}} > B \\iff x_{\\mathrm{vr}}\\,x_{\\mathrm{embb}} > y_{\\mathrm{vr}}\\,y_{\\mathrm{embb}}" display />
+          </div>
+          <ul class="points">
+            <li>Lag-2 cross demand sets <Math tex="y_s = d_{-s}(t-2)" />.</li>
+            <li>Actual violations are a subset of this condition, because a proposal is also clipped by <Math tex="q_s/k_s" />.</li>
+            <li>The paired A/B/C counterfactual evidence is in the paper and the Version 1 report.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="fig-details deriv">
+        <summary>How Joint-QP keeps the allocation feasible</summary>
+        <div class="fig-details-body">
+          <ul class="points">
+            <li>Joint-QP finds the feasible allocation closest to the greedy proposal <Math tex="b^{\\mathrm{prop}}" />.</li>
+            <li>Distance is squared Euclidean.</li>
+          </ul>
+          <div class="eq-box">
+            <Math tex="\\min_{\\mathbf{b}} \\sum_s \\big(b_s - b_s^{\\mathrm{prop}}\\big)^2 \\quad \\text{s.t.} \\quad \\sum_s b_s \\le B,\\;\\; b_s \\ge 0" display />
+          </div>
+          <ul class="points">
+            <li>A feasible proposal is left untouched.</li>
+            <li>Otherwise the strictly convex objective and the KKT conditions give a water-filling form.</li>
+          </ul>
+          <div class="eq-box">
+            <Math tex="b_s = \\max\\!\\big(0,\\; b_s^{\\mathrm{prop}} - \\lambda\\big), \\qquad \\sum_s b_s = B" display />
+          </div>
+          <ul class="points">
+            <li><Math tex="\\lambda" /> is chosen so the active slices sum to exactly <Math tex="B" />.</li>
+            <li>Feasibility is a property of the constraint, not an empirical outcome.</li>
+            <li>OSQP solves the projection. A closed-form water-filling variant agrees to at most <Math tex="6.18 \\times 10^{-13}" /> over 200 random instances.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="fig-details deriv">
+        <summary>Why proportional MAC scaling penalises slices unevenly</summary>
+        <div class="fig-details-body">
+          <ul class="points">
+            <li>On a violation the MAC applies <Math tex="f = B / \\sum_i b_i < 1" /> to every slice.</li>
+            <li>The incremental latency this adds to slice <Math tex="s" /> is shown below.</li>
+          </ul>
+          <div class="eq-box">
+            <Math tex="\\Delta L_s = \\frac{q_s}{k_s b_s}\\left(\\frac{1}{f} - 1\\right)" display />
+          </div>
+          <ul class="points">
+            <li><Math tex="S" /> is the higher-efficiency slice. <Math tex="S'" /> is the lower-efficiency slice.</li>
+            <li><Math tex="\\kappa = k_S / k_{S'} > 1" />.</li>
+            <li>Under comparable relative loads <Math tex="q_{S'}/b_{S'} \\approx q_S/b_S" />, the penalty direction is fixed.</li>
+          </ul>
+          <div class="eq-box">
+            <Math tex="\\operatorname{sgn}\\!\\left(\\Delta L_{S'} - \\Delta L_S\\right) = \\operatorname{sgn}(\\kappa - 1)" display />
+          </div>
+          <ul class="points">
+            <li><strong>Scope.</strong> A local expectation around comparable loads, not a global law.</li>
+            <li>At <Math tex="\\kappa = 1" /> the paper still finds 83.3% eMBB-worse events because <Math tex="a_{\\mathrm{VR}} > a_{\\mathrm{eMBB}}" />.</li>
+            <li>Under log-normal load imbalance the sign is correct in 92.5%, 71.5% and 61.3% of draws for <Math tex="\\sigma = 0.2, 0.5, 1.0" />.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<style>
+  .deriv-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .deriv {
+    background: var(--white);
+  }
+
+  .deriv > summary {
+    padding-left: 18px;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .deriv .fig-details-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .deriv .fig-details-body p {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--slate-600);
+  }
+
+  .eq-box {
+    margin: 14px 0;
+    padding: 12px 14px;
+    background: var(--paper);
+    border-left: 3px solid var(--slate-400);
+    overflow-x: auto;
+  }
+
+  .eq-box .math-display {
+    margin: 0;
+  }
+</style>

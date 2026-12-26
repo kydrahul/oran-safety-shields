@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Hero from '../components/Hero.astro';
+import Primer from '../components/Primer.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Findings from '../components/Findings.astro';
+import EvidenceGraphs from '../components/EvidenceGraphs.astro';
+import ScopeNote from '../components/ScopeNote.astro';
+import ExploreLinks from '../components/ExploreLinks.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+---
+
+<BaseLayout
+  title="Factored vs. Centralised Safety Shields in O-RAN Slicing: Research Overview"
+  description="Overview of factored and centralised (Joint-QP) Physical Resource Block safety shields in O-RAN network slicing. At ρ = 0.8, the factored shield exceeds the cell PRB budget in 18.37% of windows, compared with 0.00% for Joint-QP, and eMBB incurs the larger incremental MAC latency in 88.65% of factored violations (IEEE MAPCON 2026, paper m36783)."
+>
+  <SiteHeader current="overview" />
+  <main id="main">
+    <Hero />
+    <Primer />
+    <HowItWorks />
+    <Findings />
+    <EvidenceGraphs />
+    <ScopeNote />
+    <ExploreLinks />
+  </main>
+  <SiteFooter tone="beige" />
+</BaseLayout>

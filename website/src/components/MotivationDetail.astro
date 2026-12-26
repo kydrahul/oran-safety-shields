@@ -1,0 +1,265 @@
+---
+import SectionHead from './SectionHead.astro';
+import Math from './Math.astro';
+
+const tensions = [
+  {
+    n: '01',
+    title: 'The shared PRB budget is a hard constraint.',
+    points: [
+      'Proposed PRBs must fit inside the cell budget B.',
+      'If they exceed B, the MAC scheduler scales every slice down.',
+      'Reducing the served PRBs lets queues grow, which raises latency.',
+    ],
+  },
+  {
+    n: '02',
+    title: 'Factored shields use delayed cross-slice demand.',
+    points: [
+      'A factored shield limits each slice inside its own xApp.',
+      'Its cap combines the slice’s own demand at t − 1 with the other slice’s demand at t − 2.',
+      'Under correlated bursts, that two-window-old value can understate the other slice’s next request.',
+    ],
+  },
+  {
+    n: '03',
+    title: 'Proportional scaling imposes unequal latency penalties.',
+    points: [
+      'Proportional scaling removes the same fraction of PRBs from each slice, not the same latency.',
+      'The lower-efficiency slice receives a larger incremental MAC latency penalty.',
+      'At κ = 1.5, eMBB is worse in 88.6% of violation events.',
+    ],
+  },
+];
+
+const questions = [
+  {
+    tag: 'RQ1',
+    q: 'How often do factored shields breach the PRB budget as traffic correlation changes?',
+  },
+  {
+    tag: 'RQ2',
+    q: 'Which slice incurs the larger MAC-layer latency penalty when they do, and how large is it?',
+  },
+  {
+    tag: 'RQ3',
+    q: 'Which violations are actually caused by stale cross-slice information?',
+  },
+  {
+    tag: 'RQ4',
+    q: 'What does a centralised, feasibility-enforcing shield cost instead?',
+  },
+];
+
+const terms = [
+  { term: 'PRB', def: 'Physical Resource Block: one unit of time–frequency radio resource in the cell.' },
+  { term: '\u03c1', def: 'Traffic correlation. 0 = independent bursts; 1 = fully synchronised bursts.' },
+  { term: '\u03ba', def: 'Spectral-efficiency ratio k_VR / k_eMBB. Above 1, VR delivers more bits per PRB.' },
+  { term: 'Near-RT RIC', def: 'Near-real-time RAN Intelligent Controller, which hosts the xApps and their control loops.' },
+];
+---
+
+<section class="section" id="motivation-detail" aria-labelledby="motivation-title">
+  <div class="wrap">
+    <SectionHead
+      id="motivation-title"
+      number="01"
+      kicker="Research motivation"
+      title="Factored shields are simpler to build, but their latency penalty appears in the MAC."
+    >
+      <ul class="points">
+        <li>O-RAN lets independent xApps manage individual slices inside a near-real-time control loop.</li>
+        <li>Safety shields keep those xApps from proposing more Physical Resource Blocks than the cell can deliver.</li>
+      </ul>
+    </SectionHead>
+
+    <div class="motivation-grid">
+      <div class="motivation-prose prose">
+        <ul class="points">
+          <li>A factored shield is simpler to deploy: each xApp limits its own slice using local demand and the cross-slice telemetry it can obtain.</li>
+          <li>How accurately it enforces the shared budget depends on its view of the other slices’ demand.</li>
+          <li>Every shield receives the <strong>same greedy proposal</strong> <Math tex="b_s^{\\mathrm{prop}} = q_s / k_s" />.</li>
+          <li>Conditions differ only in how they enforce <Math tex="\\textstyle\\sum_s b_s \\le B" />.</li>
+          <li>The comparison does not ask which scheduler is better. It asks what the same unsafe proposal does under a local shield versus a coordinated one.</li>
+        </ul>
+
+        <div class="rq-block">
+          <p class="eyebrow">Questions the project asks</p>
+          <ul class="rq-list">
+            {
+              questions.map((item) => (
+                <li class="rq-item">
+                  <span class="rq-tag">{item.tag}</span>
+                  <span>{item.q}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div class="tensions" role="list" aria-label="Three tensions in factored safety shielding">
+        {
+          tensions.map((item) => (
+            <article class="tension" role="listitem">
+              <span class="tension-num" aria-hidden="true">{item.n}</span>
+              <div>
+                <h3>{item.title}</h3>
+                <ul class="points">
+                  {item.points.map((point) => <li>{point}</li>)}
+                </ul>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+
+    <dl class="glossary" aria-label="Key terms">
+      {
+        terms.map((t) => (
+          <div class="glossary-item">
+            <dt>{t.term}</dt>
+            <dd>{t.def}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>
+
+<style>
+  .motivation-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    gap: 56px;
+    align-items: start;
+  }
+
+  .motivation-prose .lede {
+    margin-bottom: 16px;
+  }
+
+  .rq-block {
+    margin-top: 34px;
+    padding-top: 26px;
+    border-top: 1px solid var(--line);
+  }
+
+  .rq-block .eyebrow {
+    margin-bottom: 14px;
+  }
+
+  .rq-list {
+    list-style: none;
+  }
+
+  .rq-item {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--slate-700);
+  }
+
+  .rq-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .rq-tag {
+    flex: 0 0 38px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--teal-700);
+    letter-spacing: 0.02em;
+  }
+
+  .tensions {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--ink);
+  }
+
+  .tension {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 8px;
+    padding: 24px 0 26px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tension-num {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--amber-700);
+    letter-spacing: 0.04em;
+    padding-top: 5px;
+  }
+
+  .tension h3 {
+    font-size: 1.32rem;
+    line-height: 1.24;
+    margin-bottom: 9px;
+    text-wrap: balance;
+  }
+
+  .tension p {
+    font-size: 0.93rem;
+    line-height: 1.68;
+    color: var(--slate-600);
+  }
+
+  .glossary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+    margin: 56px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+
+  .glossary-item dt {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .glossary-item dd {
+    margin: 5px 0 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--slate-500);
+  }
+
+  @media (max-width: 980px) {
+    .motivation-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
+    }
+
+    .glossary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px 28px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .glossary {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      margin-top: 40px;
+    }
+
+    .tension {
+      grid-template-columns: 34px minmax(0, 1fr);
+    }
+  }
+</style>

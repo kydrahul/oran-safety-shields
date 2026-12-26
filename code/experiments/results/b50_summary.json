@@ -1,0 +1,101 @@
+{
+  "trace_audit": {
+    "wintech_twinning": {
+      "usable_at_10ms": false,
+      "reason": "The WiNTECH commercial-trace twinning set is about 450 GB and logs PRB counters over 250 ms windows. Mapping those counters onto 10 ms shield decisions would invent intra-window bursts."
+    },
+    "madrid_second_trace": {
+      "downloaded": true,
+      "usable_at_10ms": false,
+      "reason": "The public Madrid LTE GitLab file is an irregular transport-block sum series with median gap near 1 s, not per-slice 10 ms PRB demand. Millisecond raw files are hosted separately and are not slice-labelled.",
+      "columns": [
+        "timestamp",
+        "tbs_sum"
+      ],
+      "rows": 267163,
+      "head": [
+        {
+          "timestamp": 1589650272.994629,
+          "tbs_sum": 288
+        },
+        {
+          "timestamp": 1589650278.6154137,
+          "tbs_sum": 5784
+        },
+        {
+          "timestamp": 1589650281.891066,
+          "tbs_sum": 2280
+        }
+      ]
+    }
+  },
+  "b50_synthetic": [
+    {
+      "condition": "joint_qp",
+      "viol": 0.0,
+      "embb_worse_pooled": 0.0,
+      "lat_vr": 1.0684751625311444,
+      "lat_embb": 1.0449616264478592,
+      "p95_vr": 1.5961389881334136,
+      "p95_embb": 1.4044940707977842,
+      "sla_avg": 0.004525
+    },
+    {
+      "condition": "per_agent",
+      "viol": 0.17265,
+      "embb_worse_pooled": 0.8027801911381407,
+      "lat_vr": 1.1723148951144038,
+      "lat_embb": 1.2121130965357443,
+      "p95_vr": 1.9144178460950585,
+      "p95_embb": 2.066366995714964,
+      "sla_avg": 0.022975000000000002
+    },
+    {
+      "condition": "unshielded",
+      "viol": 0.2193,
+      "embb_worse_pooled": 0.4493844049247606,
+      "lat_vr": 1.0526208863869535,
+      "lat_embb": 1.0549357818742826,
+      "p95_vr": 1.4802448346677095,
+      "p95_embb": 1.480498036905739,
+      "sla_avg": 0.003125
+    }
+  ],
+  "madrid_envelope": {
+    "load_col": "tbs_sum",
+    "start_second": 513152,
+    "note": "1-second resampled cell TBS, busiest 200 s stretch, split 4:3 into VR/eMBB to match the paper load ratio, control interval stretched to 1 s. Not a slice-labelled 10 ms trace.",
+    "rows": [
+      {
+        "condition": "joint_qp",
+        "viol": 0.0,
+        "embb_worse_pooled": 0.0,
+        "lat_vr": 1.256805178868205,
+        "lat_embb": 1.491011866086518,
+        "p95_vr": 3.4452554268676576,
+        "p95_embb": 5.8926830576979485,
+        "sla_avg": 0.095
+      },
+      {
+        "condition": "per_agent",
+        "viol": 0.11,
+        "embb_worse_pooled": 0.9090909090909091,
+        "lat_vr": 1.5830355911032894,
+        "lat_embb": 1.647212921639205,
+        "p95_vr": 6.010434387766126,
+        "p95_embb": 6.632710710372516,
+        "sla_avg": 0.1075
+      },
+      {
+        "condition": "unshielded",
+        "viol": 0.175,
+        "embb_worse_pooled": 0.5428571428571428,
+        "lat_vr": 1.3716451944178305,
+        "lat_embb": 1.3775130538611824,
+        "p95_vr": 4.639843380194099,
+        "p95_embb": 4.600082746135507,
+        "sla_avg": 0.09
+      }
+    ]
+  }
+}

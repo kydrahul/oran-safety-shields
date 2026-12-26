@@ -1,0 +1,207 @@
+---
+import data from '../data/v1-results.json';
+import { pct2, fixed } from '../lib/format';
+import SectionHead from './SectionHead.astro';
+import { paperFigs } from '../data/paper-figures';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const asset = (p: string) => `${base}${p}`;
+const toPoints = (text: string) => text.split(/(?<=\.)\s+(?=[A-Z])/).map((part) => part.trim()).filter(Boolean);
+
+const unsh = data.baseline.unshielded;
+const fac = data.baseline.per_agent;
+const qp = data.baseline.joint_qp;
+
+const figs = ['fig-1', 'fig-3', 'fig-4'].map((id) => paperFigs.find((f) => f.id === id)!);
+---
+
+<section class="section" id="evidence" aria-labelledby="evidence-title">
+  <div class="wrap">
+    <SectionHead
+      id="evidence-title"
+      number="04"
+      kicker="Baseline table and figures"
+      title="Baseline comparison table and supporting paper figures."
+    >
+      <p>
+        All three conditions receive the same greedy proposal. The table reports the baseline at{' '}
+        <span class="mono-inline">ρ = 0.8</span>; the figures show the correlation sweep, the
+        spectral-efficiency asymmetry and robustness to other traffic families. Version 1 reproduces the
+        paper’s baseline exactly and adds seed-level intervals.
+      </p>
+    </SectionHead>
+
+    <div class="paper-sub" id="evidence-baseline">
+      <div class="subhead">
+        <h3>Baseline performance at ρ = 0.8</h3>
+        <span class="eyebrow eyebrow--slate">100 seeds · T = 200 · B = 10 PRBs</span>
+      </div>
+      <div class="table-wrap mt-3">
+        <table class="data-table">
+          <caption>Table: baseline shield comparison at ρ = 0.8 (T = 200, B = 10, 100 seeds).</caption>
+          <thead>
+            <tr>
+              <th scope="col">Condition</th>
+              <th scope="col" class="num">Violation rate</th>
+              <th scope="col" class="num">Mean L · VR</th>
+              <th scope="col" class="num">Mean L · eMBB</th>
+              <th scope="col" class="num">All-window mean ΔL</th>
+              <th scope="col" class="num">eMBB-worse share</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Unshielded (greedy q/k)</th>
+              <td class="num hl">{pct2(unsh.viol_rate.point)}%<span class="ci">[{pct2(unsh.viol_rate.ci_low)}, {pct2(unsh.viol_rate.ci_high)}]</span></td>
+              <td class="num">{fixed(unsh.mean_latency_vr_ms.point, 3)} ms</td>
+              <td class="num">{fixed(unsh.mean_latency_embb_ms.point, 3)} ms</td>
+              <td class="num">{fixed(unsh.mean_delta_l_all_ms.point, 3)} ms<span class="ci">[{fixed(unsh.mean_delta_l_all_ms.ci_low, 3)}, {fixed(unsh.mean_delta_l_all_ms.ci_high, 3)}]</span></td>
+              <td class="num muted">n/a<span class="ci">all penalty ties</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Factored (per-agent, lag-2 cross)</th>
+              <td class="num hl hl-amber">{pct2(fac.viol_rate.point)}%<span class="ci">[{pct2(fac.viol_rate.ci_low)}, {pct2(fac.viol_rate.ci_high)}]</span></td>
+              <td class="num">{fixed(fac.mean_latency_vr_ms.point, 3)} ms</td>
+              <td class="num">{fixed(fac.mean_latency_embb_ms.point, 3)} ms</td>
+              <td class="num hl">+{fixed(fac.mean_delta_l_all_ms.point, 3)} ms<span class="ci">[{fixed(fac.mean_delta_l_all_ms.ci_low, 3)}, {fixed(fac.mean_delta_l_all_ms.ci_high, 3)}]</span></td>
+              <td class="num hl hl-red">{pct2(fac.embb_worse_fraction.point)}%<span class="ci">[{pct2(fac.embb_worse_fraction.ci_low)}, {pct2(fac.embb_worse_fraction.ci_high)}]</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Joint-QP (feasible projection)</th>
+              <td class="num hl hl-teal">{pct2(qp.viol_rate.point)}%<span class="ci">structural zero</span></td>
+              <td class="num">{fixed(qp.mean_latency_vr_ms.point, 3)} ms</td>
+              <td class="num">{fixed(qp.mean_latency_embb_ms.point, 3)} ms</td>
+              <td class="num">{fixed(qp.mean_delta_l_all_ms.point, 3)} ms<span class="ci">zero by construction</span></td>
+              <td class="num muted">not defined<span class="ci">no violations</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        <strong>Reading note.</strong> Bracketed values are 95% seed-bootstrap intervals from the Version 1
+        reproduction; they agree with the paper’s Table II interval of ±0.65 pp at |S| = 2. Mean latencies
+        include queue backlog and are not the incremental fairness metric. The all-window mean ΔL is the
+        paper’s Table II increment; the eMBB-worse share counts violating windows only at κ = 1.5.
+      </p>
+    </div>
+
+    <div class="figs-head" id="evidence-figures">
+      <p class="eyebrow">Selected paper figures</p>
+      <h3>Three figures from the published paper.</h3>
+    </div>
+
+    <div class="fig-grid">
+      {
+        figs.map((fig) => (
+          <article class:list={['fig-card', { 'fig-card--wide': fig.id === 'fig-1' }]} id={fig.id}>
+            <div class="fig-media">
+              <img
+                src={asset(fig.src)}
+                alt={`Paper ${fig.index}: ${fig.title}`}
+                width={fig.w}
+                height={fig.h}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <div class="fig-body">
+              <div class="fig-meta">
+                <span class="fig-index">{fig.index}</span>
+                <span class="badge badge--slate">Published paper figure</span>
+              </div>
+              <h4 class="fig-title">{fig.title}</h4>
+              <p class="fig-caption">{fig.caption}</p>
+              <ul class="points fig-explain">
+                {toPoints(fig.explain).map((point) => <li set:html={point} />)}
+              </ul>
+              <details class="fig-details">
+                <summary>Technical details</summary>
+                <div class="fig-details-body">
+                  {fig.details.map((line) => <p set:html={line} />)}
+                </div>
+              </details>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="scope-note">
+      <p class="scope-note-title">Where the remaining evidence is reported</p>
+      <p>
+        The paper PDF holds the fourth paper figure, the slice-count scalability table (|S| = 2, 4, 8) and
+        the supplementary evaluation of budget, horizon, lag and scheduler variants. The ten Version 1
+        figures, the paired counterfactual scenarios, the cap-sum algebra, reproduction commands and all
+        raw datasets are in the <a href={`${base}/assets/docs/REPORT.md`} download>Version 1 report</a> and
+        on <a href="https://github.com/kydrahul/oran-safety-shields" target="_blank" rel="noopener">GitHub</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .paper-sub {
+    margin-bottom: 54px;
+  }
+
+  .table-note {
+    margin-top: 14px;
+    max-width: 980px;
+    font-size: 0.82rem;
+    line-height: 1.68;
+    color: var(--slate-600);
+  }
+
+  .table-note strong {
+    color: var(--slate-700);
+  }
+
+  .figs-head {
+    margin-bottom: 22px;
+  }
+
+  .figs-head h3 {
+    margin-top: 6px;
+    font-size: clamp(1.45rem, 2.3vw, 1.85rem);
+    line-height: 1.2;
+  }
+
+  .scope-note {
+    max-width: 900px;
+    margin-top: 34px;
+    padding: 20px 24px;
+    background: var(--paper);
+    border-left: 3px solid var(--umber-600);
+  }
+
+  .scope-note-title {
+    margin-bottom: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--umber-700);
+  }
+
+  .scope-note p:last-child {
+    font-size: 0.88rem;
+    line-height: 1.72;
+    color: var(--slate-600);
+  }
+
+  .scope-note a {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .scope-note a:hover {
+    color: var(--teal-700);
+  }
+
+  @media (max-width: 860px) {
+    .paper-sub {
+      margin-bottom: 42px;
+    }
+  }
+</style>

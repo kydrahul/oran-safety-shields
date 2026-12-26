@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "got": {
+    "unshielded_rho08_viol": 0.2288,
+    "per_agent_rho08_viol": 0.1837,
+    "joint_qp_rho08_viol": 0.0,
+    "per_agent_rho04_viol": 0.0938,
+    "per_agent_rho10_viol": 0.2153,
+    "per_agent_rho08_embb_worse_pooled": 0.8865
+  },
+  "checks": {
+    "unshielded_rho08_viol": {
+      "got": 0.2288,
+      "target": 0.2288,
+      "ok": true
+    },
+    "per_agent_rho08_viol": {
+      "got": 0.1837,
+      "target": 0.1837,
+      "ok": true
+    },
+    "joint_qp_rho08_viol": {
+      "got": 0.0,
+      "target": 0.0,
+      "ok": true
+    },
+    "per_agent_rho04_viol": {
+      "got": 0.0938,
+      "target": 0.0938,
+      "ok": true
+    },
+    "per_agent_rho10_viol": {
+      "got": 0.2153,
+      "target": 0.2153,
+      "ok": true
+    },
+    "per_agent_rho08_embb_worse_pooled": {
+      "got": 0.8865,
+      "target": 0.886,
+      "ok": true
+    }
+  }
+}

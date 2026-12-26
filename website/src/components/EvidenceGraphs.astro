@@ -1,0 +1,232 @@
+---
+import SectionHead from './SectionHead.astro';
+import { paperFigs } from '../data/paper-figures';
+import { v1Figs } from '../data/v1-figures';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const asset = (src: string) => `${base}${src}`;
+
+const fig2 = paperFigs.find((f) => f.id === 'fig-2')!;
+const v15 = v1Figs.find((f) => f.id === 'v1-fig-5')!;
+const v16 = v1Figs.find((f) => f.id === 'v1-fig-6')!;
+
+const graphs = [
+  {
+    id: 'graph-1',
+    figure: fig2,
+    tag: 'Paper · Fig. 2',
+    title: 'Factored violation rate is non-monotone in traffic correlation.',
+    points: [
+      'Joint-QP stays at 0.00% violating windows across the full sweep.',
+      'Factored shield: 16.38% at ρ = 0, 9.38% at ρ = 0.4, 18.37% at ρ = 0.8, and 21.53% at ρ = 1.0.',
+    ],
+    conditions: 'ρ ∈ {0, 0.2, 0.4, 0.6, 0.8, 1.0} · 100 seeds each · T = 200 windows · B = 10 PRBs',
+  },
+  {
+    id: 'graph-2',
+    figure: v15,
+    tag: 'Version 1 · V1.5',
+    title: 'During factored violations, eMBB incurs the larger incremental MAC latency.',
+    points: [
+      'Mean incremental MAC latency at violating windows: 3.088 ms for eMBB versus 2.761 ms for VR.',
+      'eMBB is worse in 3,257 of 3,674 violations (88.65%). This is the extra latency caused by scaling, not total latency.',
+    ],
+    conditions: 'ρ = 0.8 · κ = 1.5 · Δ = 10 ms per step · factored shield · 100 seeds',
+  },
+  {
+    id: 'graph-3',
+    figure: v16,
+    tag: 'Version 1 · V1.6',
+    title: 'Overshoot and MAC scaling worsen as traffic correlation increases.',
+    points: [
+      'Mean overshoot is 1.000 PRB at ρ = 0, 2.566 PRBs at ρ = 0.8, and 2.751 PRBs at ρ = 1.0.',
+      'Mean MAC scaling factor f falls from 0.920 at ρ = 0 to 0.806 at ρ = 1.0, so less of the requested allocation is executed.',
+    ],
+    conditions: 'ρ ∈ {0, 0.2, 0.4, 0.6, 0.8, 1.0} · 100 seeds each · 18,799 violating windows pooled',
+  },
+];
+---
+
+<section class="section section--white" id="evidence-graphs" aria-labelledby="evidence-graphs-title">
+  <div class="wrap">
+    <SectionHead
+      id="evidence-graphs-title"
+      number="04"
+      kicker="Evidence in three graphs"
+      title="Violation rate, latency penalty, and overshoot across correlation."
+    >
+      <p>
+        The first graph is from the paper and shows how the factored violation rate changes with traffic
+        correlation. The other two are from Version 1 and show which slice incurs the larger incremental MAC
+        latency during violations, and how overshoot grows with correlation. Click any graph to open it full
+        size.
+      </p>
+    </SectionHead>
+
+    <div class="graph-grid">
+      {
+        graphs.map((item) => (
+          <figure class="graph-card" id={item.id}>
+            <a
+              class="graph-zoom"
+              href={asset(item.figure.src)}
+              target="_blank"
+              rel="noopener"
+              aria-label={`Open full-size graph: ${item.figure.title}`}
+            >
+              <img
+                src={asset(item.figure.src)}
+                alt={`${item.figure.index}: ${item.figure.title}`}
+                width={item.figure.w}
+                height={item.figure.h}
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <figcaption class="graph-body">
+              <p class="graph-tag">{item.tag}</p>
+              <h3>{item.title}</h3>
+              <ul class="points graph-points">
+                {item.points.map((point) => <li>{point}</li>)}
+              </ul>
+              <p class="graph-conditions">
+                <span>Conditions</span>
+                {item.conditions}
+              </p>
+              <p class="graph-caption">{item.figure.caption}</p>
+            </figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <p class="graphs-note">
+      Full captions and the remaining paper figures are on the{' '}
+      <a href={`${base}/methodology/#evidence`}>Method &amp; Evidence</a> page and in the paper PDF. The
+      complete Version 1 figure set is in the Version 1 report.
+    </p>
+  </div>
+</section>
+
+<style>
+  .graph-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .graph-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--umber-600);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+
+  .graph-zoom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 12px 0;
+  }
+
+  .graph-zoom img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 250px;
+    object-fit: contain;
+    background: var(--white);
+    border: 1px solid var(--line-soft);
+  }
+
+  .graph-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 18px 20px 20px;
+  }
+
+  .graph-tag {
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+    color: var(--amber-800);
+  }
+
+  .graph-body h3 {
+    margin-top: 8px;
+    font-size: 1.26rem;
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+
+  .graph-points {
+    margin-top: 12px;
+    font-size: 0.86rem;
+    line-height: 1.66;
+    color: var(--slate-600);
+  }
+
+  .graph-conditions {
+    margin-top: 14px;
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+    font-size: 0.74rem;
+    line-height: 1.62;
+    color: var(--slate-500);
+  }
+
+  .graph-conditions span {
+    display: inline-block;
+    margin-right: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate-600);
+  }
+
+  .graph-caption {
+    margin-top: 10px;
+    font-size: 0.76rem;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--slate-500);
+  }
+
+  .graphs-note {
+    max-width: 820px;
+    margin-top: 28px;
+    font-size: 0.86rem;
+    line-height: 1.7;
+    color: var(--slate-500);
+  }
+
+  .graphs-note a {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .graphs-note a:hover {
+    color: var(--teal-700);
+  }
+
+  @media (max-width: 940px) {
+    .graph-grid {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 640px;
+    }
+
+    .graph-zoom img {
+      max-height: 340px;
+    }
+  }
+</style>

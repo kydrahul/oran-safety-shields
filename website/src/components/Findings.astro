@@ -1,0 +1,360 @@
+---
+import data from '../data/v1-results.json';
+import { pct2, fixed } from '../lib/format';
+import SectionHead from './SectionHead.astro';
+import Math from './Math.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const fac = data.baseline.per_agent;
+const qp = data.baseline.joint_qp;
+const unsh = data.baseline.unshielded;
+const sev = data.severity_at_08;
+const rho08 = data.rho.find((r) => r.rho === 0.8)!;
+
+const nWindows = sev.n;
+const nTotalWindows = data.baseline.per_agent.n_seeds * data.baseline.per_agent.windows_per_seed;
+---
+
+<section class="section section--paper-deep" id="findings" aria-labelledby="findings-title">
+  <div class="wrap">
+    <SectionHead
+      id="findings-title"
+      number="03"
+      kicker="Key findings"
+      title="Results at ρ = 0.8: budget violations and latency penalties."
+    >
+      <p>
+        We ran the same two-slice simulation (VR and eMBB sharing a cell with budget{' '}
+        <Math tex="B = 10" /> PRBs per 10 ms window) under repeated traffic. The baseline uses traffic
+        correlation <Math tex="\\rho = 0.8" />, so bursts often occur in both slices at once,{' '}
+        <Math tex="T = 200" /> windows per seed, 100 seeds, and spectral-efficiency ratio{' '}
+        <Math tex="\\kappa = 1.5" /> (<Math tex="k_{\\mathrm{VR}} = 1.5" />,{' '}
+        <Math tex="k_{\\mathrm{eMBB}} = 1.0" />). Version 1 reproduces these results and adds 95%
+        seed-bootstrap intervals.
+      </p>
+    </SectionHead>
+
+    <ol class="finding-list">
+      <li class="finding finding--factored">
+        <div class="finding-figure">
+          <p class="finding-value">{pct2(fac.viol_rate.point)}<span class="finding-unit">%</span></p>
+          <p class="finding-value-label">budget violation rate</p>
+          <p class="finding-value-who">Factored shield</p>
+          <p class="finding-value-ci">95% CI {pct2(fac.viol_rate.ci_low)}–{pct2(fac.viol_rate.ci_high)}%</p>
+        </div>
+        <div class="finding-copy">
+          <div class="finding-meta">
+            <span class="finding-area">Budget safety</span>
+            <span class="finding-source finding-source--paper">Original paper · reproduced by V1</span>
+          </div>
+          <h3>The factored shield still exceeds the PRB budget in {pct2(fac.viol_rate.point)}% of windows.</h3>
+          <p class="finding-story">
+            Each xApp caps its own request using its own demand at t − 1 and the other slice’s demand at
+            t − 2. Because the two caps are computed independently, their sum can exceed{' '}
+            <Math tex="B" />. At <Math tex="\\rho = 0.8" />, {pct2(fac.viol_rate.point)}% of windows still
+            exceed the budget, compared with {pct2(unsh.viol_rate.point)}% when no shield is present. Version
+            1 reproduces the paper’s {pct2(fac.viol_rate.point)}% exactly. The violations are not marginal:
+            the mean overshoot is {fixed(sev.quantiles.abs_overshoot.mean)} PRBs, which is{' '}
+            {pct2(rho08.mean_norm_overshoot_viol)}% of the budget.
+          </p>
+          <p class="finding-conditions">
+            <span>Condition</span> <Math tex="\\rho = 0.8" /> · 100 seeds × 200 windows · <Math tex="B = 10" /> PRBs · proportional MAC · <Math tex="\\kappa = 1.5" />
+          </p>
+        </div>
+      </li>
+
+      <li class="finding finding--joint">
+        <div class="finding-figure">
+          <p class="finding-value">{pct2(qp.viol_rate.point)}<span class="finding-unit">%</span></p>
+          <p class="finding-value-label">budget violation rate</p>
+          <p class="finding-value-who">Joint-QP shield</p>
+          <p class="finding-value-ci">structural zero, not a sample estimate</p>
+        </div>
+        <div class="finding-copy">
+          <div class="finding-meta">
+            <span class="finding-area">Budget safety</span>
+            <span class="finding-source finding-source--paper">Original paper · reproduced by V1</span>
+          </div>
+          <h3>Joint-QP enforces the budget before execution, so no window violates it.</h3>
+          <p class="finding-story">
+            Joint-QP receives the same greedy requests from both slices and solves one optimisation over
+            all slices. It returns the feasible allocation closest to the proposal under{' '}
+            <Math tex="\\sum_s b_s \\le B" />. Because the constraint is part of the projection, the MAC
+            scheduler never receives an over-budget allocation. None of the{' '}
+            {nTotalWindows.toLocaleString('en-US')} windows violates the budget. The paper reports the same
+            zero for <Math tex="|S| = 2, 4, 8" /> slices. This zero is structural:{' '}
+            <Math tex="\\sum_s b_s \\le B" /> is enforced by construction, not estimated from the sample.
+            Version 1 therefore reports no confidence interval for it.
+          </p>
+          <p class="finding-conditions">
+            <span>Condition</span> same requests as every other path · <Math tex="\\rho = 0.8" /> · <Math tex="|S| \\in \\{2, 4, 8\\}" /> tested in the paper · solver run-time inside the 10 ms loop
+          </p>
+        </div>
+      </li>
+
+      <li class="finding finding--fair">
+        <div class="finding-figure">
+          <p class="finding-value">{pct2(fac.embb_worse_fraction.point)}<span class="finding-unit">%</span></p>
+          <p class="finding-value-label">eMBB-worse share</p>
+          <p class="finding-value-who">Among factored violations</p>
+          <p class="finding-value-ci">95% CI {pct2(fac.embb_worse_fraction.ci_low)}–{pct2(fac.embb_worse_fraction.ci_high)}%</p>
+        </div>
+        <div class="finding-copy">
+          <div class="finding-meta">
+            <span class="finding-area">Incremental MAC latency</span>
+            <span class="finding-source finding-source--paper">Original paper · V1 adds intervals</span>
+          </div>
+          <h3>When factored allocations are scaled, eMBB incurs the larger latency penalty in {pct2(fac.embb_worse_fraction.point)}% of cases.</h3>
+          <p class="finding-story">
+            When a factored allocation exceeds <Math tex="B" />, the MAC scheduler multiplies both slices by
+            the same factor <Math tex="f = B / \\sum_i b_i < 1" />. The reduction removes the same fraction
+            of PRBs from each slice, but it does not increase latency by the same amount. In this experiment
+            eMBB has lower spectral efficiency (<Math tex="k_{\\mathrm{eMBB}} = 1.0" /> versus{' '}
+            <Math tex="k_{\\mathrm{VR}} = 1.5" />, so <Math tex="\\kappa = 1.5" />), which makes its latency
+            more sensitive to the same reduction in allocated PRBs. In{' '}
+            {pct2(fac.embb_worse_fraction.point)}% of {nWindows.toLocaleString('en-US')} factored violations,
+            eMBB incurs the larger incremental delay: {sev.worse_counts.embb.toLocaleString('en-US')} events,
+            compared with {sev.worse_counts.vr} VR-worse events and {sev.worse_counts.equal} ties. The paper
+            rounds this share to 88.6%. The mean incremental delays are{' '}
+            {fixed(sev.quantiles.delta_L_embb_ms.mean)} ms for eMBB and{' '}
+            {fixed(sev.quantiles.delta_L_vr_ms.mean)} ms for VR. These values measure the extra MAC latency
+            caused by scaling at violating windows, not total waiting time. Joint-QP performs no scaling, so
+            this penalty does not arise there.
+          </p>
+          <p class="finding-conditions">
+            <span>Condition</span> violating windows only · <Math tex="\\kappa = 1.5" /> · <Math tex="\\Delta = 10" /> ms per step · Unshielded excluded (all penalties equal, so the share is not applicable)
+          </p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="scope-note">
+      <p class="scope-title">Scope of these claims</p>
+      <p>
+        These results come from one simulation configuration: two slices (VR and eMBB), synthetic bursts
+        with correlation <Math tex="\\rho = 0.8" />, <Math tex="B = 10" /> PRBs, 100 seeds,{' '}
+        <Math tex="T = 200" /> windows per seed, and a proportional MAC scheduler. They describe this model;
+        they do not show that centralised projection is always better than distributed caps. The{' '}
+        <a href={`${base}/methodology/#limitations`}>scope limits and future directions</a> list what the
+        study does not establish.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .finding-list {
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .finding {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 28px 56px;
+    padding: 38px 0 40px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .finding-figure {
+    padding-top: 4px;
+  }
+
+  .finding-value {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    font-family: var(--font-serif);
+    font-size: clamp(3rem, 4.8vw, 4.1rem);
+    font-weight: 540;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--slate-700);
+  }
+
+  .finding--factored .finding-value { color: var(--factored); }
+  .finding--joint .finding-value { color: var(--joint); }
+  .finding--fair .finding-value { color: var(--factored); }
+
+  .finding-unit {
+    font-size: 0.46em;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .finding-value-label {
+    margin-top: 10px;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    line-height: 1.45;
+    text-transform: uppercase;
+    color: var(--slate-700);
+  }
+
+  .finding-value-who {
+    margin-top: 6px;
+    font-family: var(--font-serif);
+    font-size: 1.06rem;
+    font-weight: 560;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  .finding-value-ci {
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    line-height: 1.55;
+    color: var(--slate-500);
+  }
+
+  .finding-copy {
+    max-width: 720px;
+  }
+
+  .finding-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-bottom: 10px;
+  }
+
+  .finding-area {
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--slate-600);
+  }
+
+  .finding-source {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.6);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1.5;
+    color: var(--slate-600);
+  }
+
+  .finding h3 {
+    font-size: clamp(1.45rem, 2.3vw, 1.85rem);
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+
+  .finding-plain {
+    margin-top: 12px;
+    font-size: 0.98rem;
+    line-height: 1.72;
+    color: var(--slate-700);
+  }
+
+  .finding-plain strong {
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  .finding-detail {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    line-height: 1.72;
+    color: var(--slate-600);
+  }
+
+  .finding-conditions {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 0.77rem;
+    line-height: 1.7;
+    color: var(--slate-500);
+  }
+
+  .finding-conditions > span {
+    display: inline-block;
+    margin-right: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate-600);
+  }
+
+  .scope-note {
+    max-width: 860px;
+    margin-top: 36px;
+    padding: 20px 24px;
+    background: rgba(255, 255, 255, 0.62);
+    border-left: 3px solid var(--umber-600);
+  }
+
+  .scope-title {
+    margin-bottom: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--umber-700);
+  }
+
+  .scope-note p:last-child {
+    font-size: 0.87rem;
+    line-height: 1.72;
+    color: var(--slate-600);
+  }
+
+  @media (max-width: 900px) {
+    .finding {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding: 30px 0 32px;
+    }
+
+    .finding-figure {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: end;
+      column-gap: 18px;
+    }
+
+    .finding-value {
+      grid-row: 1 / span 3;
+    }
+
+    .finding-value-label {
+      margin-top: 0;
+      align-self: end;
+    }
+
+    .finding-value-ci {
+      grid-column: 2;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .finding-figure {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .finding-value {
+      grid-row: auto;
+    }
+
+    .finding-value-label {
+      margin-top: 8px;
+    }
+
+    .finding-value-ci {
+      grid-column: auto;
+    }
+  }
+</style>

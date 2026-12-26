@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import PageMasthead from '../components/PageMasthead.astro';
+import MotivationDetail from '../components/MotivationDetail.astro';
+import Methodology from '../components/Methodology.astro';
+import Derivations from '../components/Derivations.astro';
+import BaselineEvidence from '../components/BaselineEvidence.astro';
+import Limitations from '../components/Limitations.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+---
+
+<BaseLayout
+  title="Method & Evidence: O-RAN Safety Shields"
+  description="Methodology and evidence for the O-RAN safety-shield study: research questions, system model and equations, three derivations, locked baseline configuration, baseline table, three paper figures, and the eight scope limits with seven future directions."
+>
+  <SiteHeader current="methodology" />
+  <main id="main">
+    <PageMasthead
+      section="Method & Evidence"
+      title="Method, equations, and evidence for the safety-shield comparison."
+      lede="Full methodology and evidence for the overview: research questions, system model and equations, derivations, the locked configuration, the baseline table, three published figures, and the scope limits."
+      origin="Original paper and Version 1 locked configuration"
+      toc={[
+        { href: '#motivation-detail', label: 'Motivation & questions' },
+        { href: '#methodology', label: 'System model & design' },
+        { href: '#derivations', label: 'Derivations' },
+        { href: '#evidence', label: 'Baseline & figures' },
+        { href: '#limitations', label: 'Limitations & future work' },
+      ]}
+    />
+    <MotivationDetail />
+    <Methodology />
+    <Derivations />
+    <BaselineEvidence />
+    <Limitations />
+  </main>
+  <SiteFooter />
+</BaseLayout>

@@ -1,0 +1,208 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const homeHref = base ? `${base}/` : '/';
+
+interface Props {
+  id?: string;
+  section: string;
+  title: string;
+  lede: string;
+  origin?: string;
+  toc?: { href: string; label: string }[];
+}
+
+const { id = 'top', section, title, lede, origin, toc = [] } = Astro.props;
+---
+
+<section class="page-masthead" id={id} aria-labelledby="page-title">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href={homeHref}>Research overview</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">{section}</span>
+    </nav>
+
+    <p class="page-section">{section}</p>
+    <h1 class="page-title" id="page-title">{title}</h1>
+    <p class="page-lede">{lede}</p>
+    {origin && <p class="page-origin">{origin}</p>}
+
+    {
+      toc.length > 0 && (
+        <nav class="page-toc" aria-label="On this page">
+          <span class="toc-label">On this page</span>
+          <ul class="toc-list">
+            {toc.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .page-masthead {
+    position: relative;
+    overflow: hidden;
+    padding: 40px 0 44px;
+    background-color: #081c2f;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+    background-size: 72px 72px;
+    color: #c6d4e2;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 30px;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: #829cb4;
+  }
+
+  .crumbs a {
+    color: #b4c9dc;
+    text-decoration: none;
+  }
+
+  .crumbs a:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .crumb-sep {
+    color: #486884;
+  }
+
+  .page-section {
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #f0b35d;
+  }
+
+  .page-title {
+    max-width: 900px;
+    margin-top: 12px;
+    color: #fff;
+    font-family: var(--font-serif);
+    font-size: clamp(2.05rem, 4.2vw, 3.25rem);
+    font-weight: 520;
+    line-height: 1.07;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .page-lede {
+    max-width: 770px;
+    margin-top: 16px;
+    font-size: 1.03rem;
+    line-height: 1.7;
+    color: #b9cbdb;
+  }
+
+  .page-origin {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+    line-height: 1.5;
+    color: #8fa9c1;
+  }
+
+  .page-origin::before {
+    content: '';
+    width: 18px;
+    height: 1px;
+    background: #486884;
+  }
+
+  .page-toc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 18px;
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .toc-label {
+    font-family: var(--font-sans);
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #7f99b0;
+  }
+
+  .toc-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    list-style: none;
+  }
+
+  .toc-list li {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  .toc-list li + li::before {
+    content: '·';
+    margin: 0 10px;
+    color: #486884;
+  }
+
+  .toc-list a {
+    color: #d4e0ec;
+    font-size: 0.83rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration: none;
+  }
+
+  .toc-list a:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 640px) {
+    .page-masthead {
+      padding: 28px 0 32px;
+      background-size: 54px 54px;
+    }
+
+    .crumbs {
+      margin-bottom: 22px;
+    }
+
+    .page-lede {
+      font-size: 0.97rem;
+    }
+
+    .page-toc {
+      margin-top: 22px;
+    }
+
+    .toc-label {
+      flex: 0 0 100%;
+    }
+  }
+</style>

@@ -1,0 +1,106 @@
+---
+import SectionHead from './SectionHead.astro';
+import Math from './Math.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<section class="section section--beige" id="scope" aria-labelledby="scope-title">
+  <div class="wrap">
+    <SectionHead
+      id="scope-title"
+      number="05"
+      kicker="Scope and limitations"
+      title="Scope of the results and model assumptions."
+    >
+      <p>
+        The results apply to one two-slice simulation with correlated bursts. In this setting, factored
+        shields with delayed cross-slice demand exceed the shared budget, and proportional MAC scaling
+        places a larger incremental latency penalty on the lower-efficiency slice. The limits below state
+        where these conclusions stop.
+      </p>
+    </SectionHead>
+
+    <div class="scope-grid">
+      <div class="scope-col">
+        <p class="scope-label">What the numbers represent</p>
+        <ul class="points scope-points">
+          <li><strong>One fixed configuration.</strong> Two slices (VR and eMBB), synthetic correlated bursts at <Math tex="\\rho = 0.8" />, <Math tex="B = 10" /> PRBs, 100 seeds, 200 windows per seed, and a proportional MAC scheduler.</li>
+          <li><strong>0.00% is a structural zero.</strong> Joint-QP enforces <Math tex="\\sum_s b_s \\le B" /> before execution, so no window can violate the budget. This is a property of the constraint, not a sample estimate.</li>
+          <li><strong>88.65% is a specific latency metric.</strong> It measures the incremental MAC latency <Math tex="\\Delta L_s" /> at factored violating windows only. It is not total waiting time, throughput, or SLA fairness.</li>
+        </ul>
+      </div>
+      <div class="scope-col">
+        <p class="scope-label">What it does not establish</p>
+        <ul class="points scope-points">
+          <li><strong>Not a general rule.</strong> The latency-penalty direction is derived locally for comparable queued loads; differences in load can reverse it.</li>
+          <li><strong>Not a deployment guarantee.</strong> Solver run-times are measured on the authors’ machine, and seed-level intervals cover seed sampling only.</li>
+          <li><strong>Not a complete evaluation.</strong> Time-varying or asynchronous reporting lags, real operator traffic, heterogeneous services, and testbed validation are outside this study.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="scope-link">
+      The full list of eight scope limits and seven future directions is in{' '}
+      <a href={`${base}/methodology/#limitations`}>Method &amp; Evidence</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  .scope-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .scope-col {
+    padding: 24px 26px 22px;
+    background: rgba(255, 253, 248, 0.72);
+    border: 1px solid var(--sand-300);
+    border-radius: var(--radius-md);
+  }
+
+  .scope-label {
+    margin-bottom: 10px;
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--umber-700);
+  }
+
+  .scope-points {
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: var(--slate-700);
+  }
+
+  .scope-points strong {
+    color: var(--ink);
+    font-weight: 630;
+  }
+
+  .scope-link {
+    margin-top: 26px;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--slate-600);
+  }
+
+  .scope-link a {
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .scope-link a:hover {
+    color: var(--teal-700);
+  }
+
+  @media (max-width: 800px) {
+    .scope-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

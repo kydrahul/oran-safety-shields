@@ -1,0 +1,244 @@
+---
+interface Props {
+  /** `navy` (default) frames the detail pages; `beige` matches the light landing page. */
+  tone?: 'navy' | 'beige';
+}
+
+const { tone = 'navy' } = Astro.props;
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const homeHref = base ? `${base}/` : '/';
+const year = 2026;
+
+const researchPages = [
+  { href: homeHref, label: 'Overview' },
+  { href: `${base}/methodology/`, label: 'Method & Evidence' },
+];
+
+const documents = [
+  { href: `${base}/assets/docs/main.pdf`, label: 'Paper (PDF)', external: true },
+  { href: `${base}/assets/docs/REPORT.md`, label: 'Version 1 report', download: true },
+  { href: 'https://github.com/kydrahul/oran-safety-shields', label: 'GitHub repository', external: true },
+];
+---
+
+<footer class:list={['site-footer', { 'site-footer--beige': tone === 'beige' }]}>
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <p class="footer-title">Factored vs. Centralised Safety Shields in O-RAN Slicing</p>
+      <p class="footer-sub">
+        A Fairness–Cost Trade-off under Correlated Demand · IEEE MAPCON 2026 (Paper m36783)
+      </p>
+      <p class="footer-authors">
+        Rahul Barma · Palak Vastrakar · Punya P. Paltani, IIIT Naya Raipur, India
+      </p>
+    </div>
+
+    <nav class="footer-col" aria-label="Site pages">
+      <p class="footer-col-title">Site pages</p>
+      <ul class="footer-list">
+        {
+          researchPages.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="footer-col">
+      <p class="footer-col-title">Paper and files</p>
+      <ul class="footer-list">
+        {
+          documents.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener' : undefined}
+                download={item.download ? '' : undefined}
+              >
+                {item.label}
+                {item.external && <span aria-hidden="true"> ↗</span>}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <div class="wrap footer-fine">
+    <p>© {year} Rahul Barma, Palak Vastrakar, and Punya P. Paltani. Figures and results are from the paper and Version 1 release.</p>
+    <p class="footer-fine-right">
+      <span>Research project page · Last updated December 2026</span>
+      <a href="#top">Back to top ↑</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--navy-950);
+    color: #9fb4c8;
+    padding: 56px 0 28px;
+  }
+
+  .footer-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+    gap: 44px;
+    align-items: start;
+    padding-bottom: 38px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .footer-title {
+    color: #f2f6fa;
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 520;
+    line-height: 1.25;
+    letter-spacing: -0.008em;
+    max-width: 420px;
+  }
+
+  .footer-sub {
+    margin-top: 10px;
+    color: #a9bccd;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    max-width: 430px;
+  }
+
+  .footer-authors {
+    margin-top: 12px;
+    color: #7f97ad;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .footer-col-title {
+    margin-bottom: 12px;
+    font-family: var(--font-sans);
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7f97ad;
+  }
+
+  .footer-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .footer-list a {
+    color: #c3d3e2;
+    font-size: 0.83rem;
+    line-height: 1.5;
+    text-decoration: none;
+  }
+
+  .footer-list a:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .footer-fine {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 32px;
+    padding-top: 22px;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: #6f879d;
+  }
+
+  .footer-fine-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+
+  .footer-fine a {
+    color: #9fb5c9;
+    text-decoration: none;
+  }
+
+  .footer-fine a:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Light variant used on the landing page so the overview stays beige end to end. */
+  .site-footer--beige {
+    background: var(--sand-200);
+    color: var(--slate-600);
+    border-top: 1px solid var(--sand-300);
+  }
+
+  .site-footer--beige .footer-inner {
+    border-bottom-color: var(--sand-300);
+  }
+
+  .site-footer--beige .footer-title {
+    color: var(--ink);
+  }
+
+  .site-footer--beige .footer-sub {
+    color: var(--slate-600);
+  }
+
+  .site-footer--beige .footer-authors {
+    color: var(--slate-500);
+  }
+
+  .site-footer--beige .footer-col-title {
+    color: var(--umber-700);
+  }
+
+  .site-footer--beige .footer-list a {
+    color: var(--slate-700);
+  }
+
+  .site-footer--beige .footer-list a:hover {
+    color: var(--ink);
+  }
+
+  .site-footer--beige .footer-fine {
+    color: var(--slate-500);
+  }
+
+  .site-footer--beige .footer-fine a {
+    color: var(--slate-700);
+  }
+
+  .site-footer--beige .footer-fine a:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 860px) {
+    .footer-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 30px 36px;
+    }
+
+    .footer-brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .footer-inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+  }
+</style>

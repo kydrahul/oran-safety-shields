@@ -1,0 +1,509 @@
+---
+import SectionHead from './SectionHead.astro';
+import Math from './Math.astro';
+import data from '../data/v1-results.json';
+
+const sim = data.meta.simulation;
+
+const configRows = [
+  ['Cell budget B', '10 PRBs (simulation abstraction)'],
+  ['Horizon T', '200 decision windows per seed'],
+  ['Seeds', '100 (seeds 0\u201399 per condition)'],
+  ['Window duration \u0394', '10 ms (near-RT loop)'],
+  ['Spectral efficiency k', 'k_VR = 1.5, k_eMBB = 1.0 \u2192 \u03ba = 1.5'],
+  ['Baseline arrivals a_base', 'VR 4.0, eMBB 3.0'],
+  ['Burst process', 'p_burst = 0.15, amplitude 6.0'],
+  ['Queue cap q_max', '100'],
+  ['Latency caps L_max', 'VR 5, eMBB 20'],
+  ['Correlation sweep \u03c1', '0.0, 0.2, 0.4, 0.6, 0.8, 1.0'],
+  ['Baseline operating point', '\u03c1 = 0.8'],
+  ['MAC scheduler', 'Proportional scaling on budget violation'],
+  ['Violation tolerance', 'S > B + 10\u207b\u2079'],
+];
+---
+
+<section class="section section--white" id="methodology" aria-labelledby="methodology-title">
+  <div class="wrap">
+    <SectionHead
+      id="methodology-title"
+      number="02"
+      kicker="Methodology"
+      title="One proposal, three enforcement paths."
+    >
+      <ul class="points">
+        <li>The simulator models one O-RAN base station serving VR and eMBB slices.</li>
+        <li>Every condition receives the same greedy proposals.</li>
+        <li>Only the shield that intercepts them changes.</li>
+      </ul>
+    </SectionHead>
+
+    <!-- System flow -->
+    <div class="pipeline" id="model-pipeline" role="img" aria-label="Pipeline: queues and arrivals feed a common greedy proposal of q_s over k_s; the proposal passes through either no shield, factored local caps, or Joint-QP projection; the MAC executes the allocation and updates queues and latency.">
+      <div class="pipe-node">
+        <span class="pipe-kicker">State</span>
+        <p class="pipe-title">Queues &amp; arrivals</p>
+        <p class="pipe-math"><Math tex="q_s(t),\\; a_s(t)" /></p>
+      </div>
+      <span class="pipe-arrow" aria-hidden="true">→</span>
+      <div class="pipe-node">
+        <span class="pipe-kicker">Common input</span>
+        <p class="pipe-title">Greedy proposal</p>
+        <p class="pipe-math"><Math tex="b_s^{\\mathrm{prop}} = q_s(t)/k_s" /></p>
+      </div>
+      <span class="pipe-arrow" aria-hidden="true">→</span>
+      <div class="pipe-branches">
+        <div class="pipe-node pipe-node--plain">
+          <span class="pipe-kicker">Path A</span>
+          <p class="pipe-title">Unshielded</p>
+          <p class="pipe-note">Proposal goes straight to the MAC.</p>
+        </div>
+        <div class="pipe-node pipe-node--amber">
+          <span class="pipe-kicker">Path B</span>
+          <p class="pipe-title">Factored shield</p>
+          <p class="pipe-note">Each slice clips to its own local cap.</p>
+        </div>
+        <div class="pipe-node pipe-node--teal">
+          <span class="pipe-kicker">Path C</span>
+          <p class="pipe-title">Joint-QP shield</p>
+          <p class="pipe-note">Project the proposal onto the shared budget.</p>
+        </div>
+      </div>
+      <span class="pipe-arrow" aria-hidden="true">→</span>
+      <div class="pipe-node">
+        <span class="pipe-kicker">Execution</span>
+        <p class="pipe-title">MAC &amp; queues</p>
+        <p class="pipe-note">Scale if Σb &gt; B, serve, update backlog and latency.</p>
+      </div>
+    </div>
+
+    <!-- Model cards -->
+    <div class="model-grid">
+      <article class="model-card">
+        <p class="model-kicker">Dynamics</p>
+        <h3>Lindley queue and mean sojourn latency</h3>
+        <div class="eq">
+          <Math tex="q_s(t+1)=\\min\\!\\big(\\max(0,\\;q_s(t)+a_s(t)-\\mu_s(t)),\\;q_{\\max}\\big)" display />
+        </div>
+        <p class="model-note">
+          Service rate is <Math tex="\\mu_s(t)=k_s b_s(t)" />. Mean latency in a window is{' '}
+          <Math tex="L_s(t)=q_s(t)/\\mu_s(t)" /> decision steps; one step equals Δ = 10 ms.
+        </p>
+      </article>
+
+      <article class="model-card">
+        <p class="model-kicker">Traffic</p>
+        <h3>Correlated bursty demand</h3>
+        <div class="eq">
+          <Math tex="\\beta_s(t)=\\rho\\,Z(t)+(1-\\rho)\\,\\varepsilon_s(t)" display />
+        </div>
+        <p class="model-note">
+          A shared shock <Math tex="Z(t)" /> and a private shock <Math tex="\\varepsilon_s(t)" /> are mixed by{' '}
+          <Math tex="\\rho\\in[0,1]" />. At <Math tex="\\rho=0" /> bursts are independent; at <Math tex="\\rho=1" />{' '}
+          they are perfectly synchronised. Bursts occur with probability 0.15 and amplitude 6.0 on top of the
+          baseline arrival rates.
+        </p>
+      </article>
+
+      <article class="model-card">
+        <p class="model-kicker">Factored shield</p>
+        <h3>Local cap from mixed-age demand</h3>
+        <div class="eq">
+          <Math tex="B_s^{\\max}(t)=B\\,\\frac{d_s(t-1)}{d_s(t-1)+d_{-s}(t-2)}" display />
+          <Math tex="b_s(t)=\\min\\!\\big(q_s(t)/k_s,\\;B_s^{\\max}(t)\\big)" display />
+        </div>
+        <p class="model-note">
+          Demand in PRB units is <Math tex="d_s(t)=a_s(t)/k_s" />. The slice sees its own demand at lag 1 but
+          the other slice at lag 2. Both local caps can sum above <Math tex="B" />, leaving the MAC to resolve
+          the overrun.
+        </p>
+      </article>
+
+      <article class="model-card">
+        <p class="model-kicker">Centralised shield</p>
+        <h3>Nearest feasible Joint-QP projection</h3>
+        <div class="eq">
+          <Math tex="\\min_{\\mathbf{b}}\\ \\sum_s \\big(b_s-b_s^{\\mathrm{prop}}\\big)^2 \\quad \\text{s.t.}\\quad \\sum_s b_s \\le B,\\;\\; b_s \\ge 0" display />
+        </div>
+        <ul class="points model-note">
+          <li>The projection stays close to the greedy proposal and enforces feasibility before execution.</li>
+          <li><Math tex="b_s" /> is also bounded above by <Math tex="B" />.</li>
+          <li>Solver tolerance is removed by exact rescaling. No proportional MAC scaling is needed.</li>
+        </ul>
+      </article>
+    </div>
+
+    <!-- Sign condition -->
+    <div class="sign-block" id="sign-condition">
+      <div class="sign-copy">
+        <p class="eyebrow">Why the penalty is asymmetric</p>
+        <h3>Scaling is proportional; latency is not.</h3>
+        <p>
+          When <Math tex="\\sum_i b_i > B" />, the MAC applies the factor <Math tex="f = B / \\sum_i b_i < 1" />.
+          The incremental latency caused by that scale-down is:
+        </p>
+        <div class="eq eq--left">
+          <Math tex="\\Delta L_s=\\frac{q_s}{k_s b_s}\\left(\\frac{1}{f}-1\\right)" display />
+        </div>
+        <p>
+          If the higher-efficiency slice is <Math tex="S" /> and the lower-efficiency slice is <Math tex="S'" />,
+          with <Math tex="\\kappa=k_S/k_{S'}>1" />, then under comparable relative queued loads{' '}
+          <Math tex="q_{S'}/b_{S'}\\approx q_S/b_S" />:
+        </p>
+        <div class="eq eq--left">
+          <Math tex="\\operatorname{sgn}\\!\\left(\\Delta L_{S'}-\\Delta L_S\\right)=\\operatorname{sgn}(\\kappa-1)" display />
+        </div>
+        <ul class="points sign-caveat">
+          <li><strong>Scope of the statement.</strong> A local expectation around comparable loads, not a global law.</li>
+          <li>Relative arrival load also governs direction. At <Math tex="\\kappa=1" /> the paper still finds 83.3% eMBB-worse events because <Math tex="a_{\\mathrm{VR}}>a_{\\mathrm{eMBB}}" />.</li>
+          <li>Under log-normal load imbalance, the sign is correct in 92.5%, 71.5%, and 61.3% of draws for <Math tex="\\sigma=0.2, 0.5, 1.0" />.</li>
+        </ul>
+      </div>
+
+      <aside class="sign-aside">
+        <p class="sign-aside-title">What the MAC penalty is not</p>
+        <ul class="sign-list">
+          <li>
+            <strong>Not total latency.</strong> Overall latency <Math tex="L_s" /> includes queue backlog and
+            arrival history; it can differ across slices even when the incremental penalty is zero.
+          </li>
+          <li>
+            <strong>Not an SLA or throughput index.</strong> The fairness metric is the incremental MAC-layer
+            latency asymmetry at violating windows.
+          </li>
+          <li>
+            <strong>Not unconditional.</strong> ΔL<sub>s</sub> is defined per window. Its all-window average and
+            its average over violating windows are different quantities.
+          </li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- Experimental design -->
+    <div class="design mt-6" id="experimental-design">
+      <div class="design-copy">
+        <p class="eyebrow">Experimental design</p>
+        <h3 class="design-title">A compact, fully seeded simulation grid.</h3>
+        <ul class="points design-lede">
+          <li>The original study sweeps correlation, spectral-efficiency ratio, slice count, traffic family, and budget.</li>
+          <li>Version 1 reuses the frozen configuration below. It adds no simulator changes.</li>
+          <li>Rows describe the baseline at <Math tex="\\rho=0.8" /> unless noted.</li>
+        </ul>
+        <div class="design-notes">
+          <div class="callout callout--navy">
+            <span class="callout--title">On the budget abstraction</span>
+            <ul class="points">
+              <li>B = 10 PRBs is a simulation abstraction, not a carrier-grade bandwidth.</li>
+              <li>The supplementary sweep from 10 to 275 PRBs leaves the qualitative result unchanged.</li>
+            </ul>
+          </div>
+          <div class="callout callout--navy">
+            <span class="callout--title">Inference in Version 1</span>
+            <ul class="points">
+              <li>10,000 seed-level bootstrap resamples, RNG seed 20261224, percentile 95% intervals.</li>
+              <li>Seeds are resampled, not windows, so within-seed dependence is kept.</li>
+              <li>Pooled ratios resample seeds and recompute numerator and denominator.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap design-table">
+        <table class="data-table">
+          <caption>Locked baseline configuration (V1 config_v1.json)</caption>
+          <tbody>
+            {
+              configRows.map(([k, v]) => (
+                <tr>
+                  <th scope="row">{k}</th>
+                  <td>{v}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ---- Pipeline --------------------------------------------------------- */
+  .pipeline {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.9fr) auto minmax(160px, 1fr) auto minmax(0, 1.9fr) auto minmax(160px, 1fr);
+    align-items: stretch;
+    gap: 12px;
+    padding: 22px;
+    margin-bottom: 34px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+  }
+
+  .pipe-node {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 16px 16px 15px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  .pipe-node--plain { border-top: 2px solid #9aa8b8; }
+  .pipe-node--amber { border-top: 2px solid var(--amber-600); background: var(--amber-50); }
+  .pipe-node--teal { border-top: 2px solid var(--teal-600); background: var(--teal-50); }
+
+  .pipe-kicker {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--slate-500);
+  }
+
+  .pipe-title {
+    margin-top: 5px;
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
+    font-weight: 580;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .pipe-math {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: var(--slate-700);
+  }
+
+  .pipe-note {
+    margin-top: 6px;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: var(--slate-600);
+  }
+
+  .pipe-arrow {
+    align-self: center;
+    color: var(--slate-400);
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .pipe-branches {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
+    gap: 8px;
+    min-width: 0;
+  }
+
+  /* ---- Model cards ------------------------------------------------------ */
+  .model-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .model-card {
+    padding: 26px 26px 24px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+
+  .model-kicker {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal-700);
+  }
+
+  .model-card h3 {
+    margin-top: 7px;
+    font-size: 1.35rem;
+    line-height: 1.22;
+  }
+
+  .eq {
+    margin: 16px 0 14px;
+    padding: 12px 16px;
+    background: var(--white);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+    overflow-x: auto;
+    color: var(--ink);
+  }
+
+  .eq--left {
+    border-left: 2px solid var(--teal-600);
+  }
+
+  .model-note {
+    font-size: 0.9rem;
+    line-height: 1.68;
+    color: var(--slate-600);
+  }
+
+  /* ---- Sign condition --------------------------------------------------- */
+  .sign-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: 40px;
+    align-items: start;
+    margin-top: 34px;
+    padding: 34px 34px 32px;
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+
+  .sign-copy h3 {
+    margin-top: 6px;
+    font-size: 1.7rem;
+    line-height: 1.2;
+  }
+
+  .sign-copy > p:not(.eyebrow, .sign-caveat) {
+    margin-top: 12px;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--slate-600);
+  }
+
+  .sign-caveat {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 0.86rem;
+    line-height: 1.68;
+    color: var(--slate-600);
+  }
+
+  .sign-caveat strong {
+    color: var(--ink);
+  }
+
+  .sign-aside {
+    padding: 22px 22px 20px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  .sign-aside-title {
+    margin-bottom: 14px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--amber-700);
+  }
+
+  .sign-list {
+    list-style: none;
+  }
+
+  .sign-list li {
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: var(--slate-600);
+  }
+
+  .sign-list li strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--ink);
+    font-weight: 620;
+  }
+
+  /* ---- Design ----------------------------------------------------------- */
+  .design {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 44px;
+    align-items: start;
+  }
+
+  .design-title {
+    margin-top: 6px;
+    font-size: 1.65rem;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .design-lede {
+    margin-top: 14px;
+    font-size: 0.95rem;
+    line-height: 1.72;
+    color: var(--slate-600);
+  }
+
+  .design-notes {
+    display: grid;
+    gap: 14px;
+    margin-top: 22px;
+  }
+
+  .design-table caption {
+    padding: 14px 16px 10px;
+  }
+
+  .design-table .data-table th,
+  .design-table .data-table td {
+    padding: 9px 16px;
+    font-size: 0.84rem;
+  }
+
+  .design-table .data-table tbody th {
+    width: 44%;
+    font-weight: 600;
+    color: var(--slate-600);
+    white-space: normal;
+  }
+
+  @media (max-width: 1100px) {
+    .pipeline {
+      grid-template-columns: repeat(4, minmax(150px, auto));
+      justify-content: start;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .sign-block,
+    .design {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .model-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sign-block {
+      padding: 26px 22px 24px;
+    }
+
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      overflow-x: visible;
+    }
+
+    .pipe-arrow {
+      display: none;
+    }
+
+    .pipe-branches {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

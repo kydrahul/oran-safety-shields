@@ -1,0 +1,418 @@
+---
+import SectionHead from './SectionHead.astro';
+import Math from './Math.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<section class="section" id="how-it-works" aria-labelledby="how-it-works-title">
+  <div class="wrap">
+    <SectionHead
+      id="how-it-works-title"
+      number="02"
+      kicker="How the shield works"
+      title="Three ways to enforce the shared PRB budget on identical requests."
+    >
+      <p>
+        Every 10 ms, each xApp sends a PRB request to the MAC scheduler. A slice’s greedy request is its
+        queue backlog divided by its spectral efficiency: <Math tex="b_s^{\\mathrm{prop}} = q_s(t)/k_s" />{' '}
+        PRBs, where <Math tex="q_s(t)" /> is the backlog and <Math tex="k_s" /> describes how much data the
+        slice can carry per PRB in one window. Here, VR requests 6 PRBs and eMBB requests 5 PRBs against a
+        shared budget of <Math tex="B = 10" /> PRBs.
+      </p>
+      <p>
+        The requests are identical in every condition. Only the enforcement mechanism changes: no shield
+        (Unshielded), a per-slice local cap (Factored), or one central projection over all slices (Joint-QP).
+      </p>
+    </SectionHead>
+
+    <figure class="arch" aria-labelledby="arch-caption">
+      <div class="arch-flow arch-flow--top">
+        <div class="arch-node">
+          <span class="arch-role">Common input · every path</span>
+          <p class="arch-title">Each xApp sends a greedy request</p>
+          <p class="arch-sub">
+            Each xApp requests <Math tex="b_s^{\\mathrm{prop}} = q_s(t)/k_s" /> PRBs, where{' '}
+            <Math tex="q_s" /> is the slice queue backlog and <Math tex="k_s" /> its spectral efficiency (data
+            carried per PRB). In the example, VR requests 6 PRBs and eMBB requests 5 PRBs.
+          </p>
+        </div>
+        <span class="arch-arrow" aria-hidden="true">
+          <svg viewBox="0 0 44 20" width="44" height="20" fill="none">
+            <path d="M2 10h38M33 4l7 6-7 6" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div class="arch-node arch-node--budget">
+          <span class="arch-role">Physical constraint</span>
+          <p class="arch-title">Cell budget: <Math tex="B = 10" /> PRBs</p>
+          <p class="arch-sub">
+            The MAC scheduler can execute at most <Math tex="B" /> PRBs per 10 ms window across all slices
+            combined. The combined request is 6 + 5 = 11 PRBs, so it exceeds the budget by one PRB.
+          </p>
+        </div>
+      </div>
+
+      <p class="arch-band">
+        <span>Enforcement layer</span>
+        <span class="arch-band-note">the only difference between conditions</span>
+      </p>
+
+      <div class="arch-paths">
+        <article class="arch-path arch-path--unshielded">
+          <div class="arch-path-head">
+            <span class="arch-key">A</span>
+            <h3>Unshielded allocation</h3>
+          </div>
+          <p class="arch-where">No shield · proposal goes directly to the MAC scheduler</p>
+          <ul class="points arch-desc">
+            <li>Each xApp sends its request without modification.</li>
+            <li>If the combined request exceeds <Math tex="B" />, the MAC scheduler scales all slices down by the same factor <Math tex="f = B / \\sum_i b_i" /> after the requests arrive.</li>
+            <li>The violation rate is therefore measured on allocations that reach the MAC scheduler: <Math tex="22.88\\%" /> of windows at <Math tex="\\rho = 0.8" />.</li>
+          </ul>
+          <p class="arch-cite">Paper Fig. 1 · <Math tex="22.88\\%" /> of windows violate at <Math tex="\\rho = 0.8" /></p>
+        </article>
+
+        <article class="arch-path arch-path--factored">
+          <div class="arch-path-head">
+            <span class="arch-key">B</span>
+            <h3>Factored safety shield</h3>
+          </div>
+          <p class="arch-where">Per-slice local cap · delayed cross-slice demand</p>
+          <ul class="points arch-desc">
+            <li>Each xApp limits its own request with a local cap; the two caps are computed without coordination.</li>
+            <li>The cap uses the slice’s own demand at <Math tex="t-1" /> and the other slice’s demand at <Math tex="t-2" />.</li>
+            <li>Because the caps are independent, their sum can exceed <Math tex="B" />.</li>
+          </ul>
+          <p class="arch-cite">Paper Fig. 2 · <Math tex="18.37\\%" /> of windows violate at <Math tex="\\rho = 0.8" /></p>
+        </article>
+
+        <article class="arch-path arch-path--joint">
+          <div class="arch-path-head">
+            <span class="arch-key">C</span>
+            <h3>Joint-QP safety shield</h3>
+          </div>
+          <p class="arch-where">Central projection · one shared PRB constraint</p>
+          <ul class="points arch-desc">
+            <li>One shield receives the combined request from all slices.</li>
+            <li>Joint-QP (joint quadratic program) projects it to the nearest allocation that satisfies <Math tex="\\sum_s b_s \\le B" />.</li>
+            <li>Feasibility is enforced before the MAC scheduler runs, so no scaling down is needed.</li>
+          </ul>
+          <p class="arch-cite">Paper Fig. 2 · <Math tex="0.00\\%" /> of windows violate at <Math tex="\\rho = 0.8" /></p>
+        </article>
+      </div>
+
+      <div class="arch-flow arch-flow--bottom">
+        <div class="arch-node">
+          <span class="arch-role">Shared execution</span>
+          <p class="arch-title">MAC scheduler, queues, and latency</p>
+          <p class="arch-sub">
+            The MAC scheduler executes the allocation, and each slice updates its queue and mean sojourn
+            latency <Math tex="L_s = q_s / (k_s b_s)" />. If a violation reaches the MAC scheduler, it applies
+            <Math tex="f = B / \\sum_i b_i" /> to every slice. The same factor produces different latency
+            increases because <Math tex="L_s" /> depends on <Math tex="k_s" /> and <Math tex="b_s" />.
+          </p>
+        </div>
+        <span class="arch-arrow" aria-hidden="true">
+          <svg viewBox="0 0 44 20" width="44" height="20" fill="none">
+            <path d="M2 10h38M33 4l7 6-7 6" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div class="arch-node arch-node--outcome">
+          <span class="arch-role">What we measure</span>
+          <p class="arch-title">Violation rate, overshoot, latency penalty</p>
+          <p class="arch-sub">
+            We measure budget violations (<Math tex="\\sum_s b_s > B" />), the overshoot above <Math tex="B" />,
+            and the incremental MAC latency <Math tex="\\Delta L_s" /> added to each slice by scaling.
+          </p>
+        </div>
+      </div>
+
+      <figcaption id="arch-caption" class="arch-caption">
+        <strong>Architecture of the comparison.</strong> All conditions share the same input requests, cell
+        budget, MAC scheduler, and queue dynamics. The safety shield is the only difference. Colours are used
+        consistently: <span class="key key--unshielded">Unshielded</span>,
+        <span class="key key--factored">Factored</span>, <span class="key key--joint">Joint-QP</span>.
+        Updated queues feed the next window’s requests; the dashed line separates the enforcement step from
+        MAC execution.
+      </figcaption>
+    </figure>
+
+    <p class="how-more">
+      The equations, three derivations, locked configuration, and scope limits are on the{' '}
+      <a href={`${base}/methodology/`}>Method &amp; Evidence</a> page.
+    </p>
+  </div>
+</section>
+
+<style>
+  .arch {
+    margin: 0;
+    padding: 26px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+
+  .arch-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+
+  .arch-arrow {
+    display: inline-flex;
+    color: var(--slate-500);
+  }
+
+  .arch-flow--bottom {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--slate-400);
+  }
+
+  .arch-node {
+    padding: 16px 18px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  .arch-node--budget {
+    border-left: 3px solid var(--umber-600);
+  }
+
+  .arch-node--outcome {
+    border-left: 3px solid var(--slate-400);
+  }
+
+  .arch-role {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--slate-500);
+  }
+
+  .arch-title {
+    margin-top: 5px;
+    font-family: var(--font-serif);
+    font-size: 1.22rem;
+    font-weight: 580;
+    line-height: 1.24;
+    color: var(--ink);
+  }
+
+  .arch-sub {
+    margin-top: 8px;
+    font-size: 0.84rem;
+    line-height: 1.63;
+    color: var(--slate-600);
+  }
+
+  .arch-band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin: 22px 0 0;
+    padding: 9px 14px;
+    background: var(--sand-200);
+    color: var(--umber-800);
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .arch-band-note {
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--umber-700);
+  }
+
+  .arch-paths {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    background: var(--white);
+  }
+
+  .arch-path {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 20px 18px;
+    border-top: 3px solid var(--slate-400);
+    background: var(--white);
+  }
+
+  .arch-path + .arch-path {
+    border-left: 1px solid var(--line);
+  }
+
+  .arch-path--unshielded {
+    border-top-color: var(--unshielded);
+    background: linear-gradient(var(--unshielded-bg), var(--white) 58%);
+  }
+
+  .arch-path--factored {
+    border-top-color: var(--factored);
+    background: linear-gradient(var(--factored-bg), var(--white) 58%);
+  }
+
+  .arch-path--joint {
+    border-top-color: var(--joint);
+    background: linear-gradient(var(--joint-bg), var(--white) 58%);
+  }
+
+  .arch-path-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .arch-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .arch-path--unshielded .arch-key { background: var(--unshielded); }
+  .arch-path--factored .arch-key { background: var(--factored); }
+  .arch-path--joint .arch-key { background: var(--joint); }
+
+  .arch-path h3 {
+    font-size: 1.2rem;
+    line-height: 1.2;
+    letter-spacing: -0.008em;
+  }
+
+  .arch-where {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.55;
+    color: var(--slate-500);
+  }
+
+  .arch-desc {
+    flex: 1;
+    margin-top: 10px;
+    font-size: 0.88rem;
+    line-height: 1.68;
+    color: var(--slate-600);
+  }
+
+  .arch-cite {
+    margin-top: 16px;
+    padding-top: 11px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 0.78rem;
+    font-weight: 550;
+    line-height: 1.55;
+    color: var(--slate-700);
+  }
+
+  .arch-path--unshielded .arch-cite { color: var(--red-700); }
+  .arch-path--factored .arch-cite { color: var(--amber-800); }
+  .arch-path--joint .arch-cite { color: var(--teal-800); }
+
+  .arch-caption {
+    margin-top: 18px;
+    font-size: 0.8rem;
+    line-height: 1.66;
+    color: var(--slate-500);
+  }
+
+  .arch-caption strong {
+    color: var(--slate-700);
+    font-weight: 600;
+  }
+
+  .key {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .key--unshielded { color: var(--red-700); }
+  .key--factored { color: var(--amber-800); }
+  .key--joint { color: var(--teal-800); }
+
+  .how-more {
+    margin-top: 26px;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: var(--slate-600);
+  }
+
+  .how-more a {
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .how-more a:hover {
+    color: var(--teal-700);
+  }
+
+  @media (max-width: 960px) {
+    .arch-flow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .arch-flow .arch-arrow {
+      justify-content: center;
+      transform: rotate(90deg);
+    }
+
+    .arch-paths {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .arch-path + .arch-path {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .arch-path:not(:first-child) {
+      border-top-width: 3px;
+    }
+
+    .arch-path--unshielded { border-top-color: var(--unshielded); }
+    .arch-path--factored { border-top-color: var(--factored); }
+    .arch-path--joint { border-top-color: var(--joint); }
+  }
+
+  @media (max-width: 600px) {
+    .arch {
+      padding: 16px;
+    }
+
+    .arch-band {
+      margin-top: 18px;
+    }
+
+    .arch-caption {
+      font-size: 0.76rem;
+    }
+  }
+</style>

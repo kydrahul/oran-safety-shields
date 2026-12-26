@@ -1,0 +1,86 @@
+# Build the static research website and deploy it to GitHub Pages.
+#
+# The site is a pure static build of two pages: the overview landing page and
+# the Method & Evidence detail page. `npm run build` runs `astro build` and then
+# `scripts/verify.mjs`, which fails the workflow if any required page, section,
+# figure, download, cross-page link or anchor is missing. The artifact is
+# `website/dist`.
+#
+# Repository: kydrahul/oran-safety-shields
+# Pages URL:  https://kydrahul.github.io/oran-safety-shields/
+# Base path and canonical origin are derived from the repository:
+#   - project site  (e.g. kydrahul/oran-safety-shields) -> BASE_PATH=/oran-safety-shields
+#   - user/org site (repo named <owner>.github.io)       -> BASE_PATH=/
+# For a custom domain, set BASE_PATH: "/" and SITE_URL: "https://your.domain"
+# on the "Build and verify the static site" step (and add the domain in
+# Settings -> Pages -> Custom domain).
+
+name: Deploy research site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Compute Pages origin and base path
+        shell: bash
+        run: |
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [[ "$repo" == *.github.io ]]; then
+            base="/"
+          else
+            base="/$repo"
+          fi
+          echo "SITE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io" >> "$GITHUB_ENV"
+          echo "BASE_PATH=${base}" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and verify the static site
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

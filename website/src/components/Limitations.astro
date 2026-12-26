@@ -1,0 +1,323 @@
+---
+import SectionHead from './SectionHead.astro';
+
+const limitations = [
+  {
+    n: 'L1',
+    title: 'Two-slice mechanism, replicated pairs at scale.',
+    body: 'The base model is a VR/eMBB pair. The |S| = 4 and |S| = 8 scalability tests replicate that pair rather than adding genuinely different services. The three-service mMTC test is a supplementary robustness check, not the primary evidence.',
+  },
+  {
+    n: 'L2',
+    title: 'Proportional MAC and fixed reporting lags.',
+    body: 'Main results assume a proportional MAC scheduler and fixed lags: own demand at t − 1, cross-slice demand at t − 2. Scheduler alternatives and an EWMA cap are supplementary. Time-varying, per-slice, or asynchronous E2 reporting delays are not modelled.',
+  },
+  {
+    n: 'L3',
+    title: 'Abstract budget and synthetic traffic.',
+    body: 'B = 10 PRBs is a simulation abstraction, not a carrier-grade bandwidth. The supplementary budget sweep scales traffic and queue capacity with B, preserving the qualitative finding, but no measured operator trace is used. Traffic comes from Bernoulli, Pareto, and MMPP generators, not live RAN measurements.',
+  },
+  {
+    n: 'L4',
+    title: 'A narrow, conditional fairness metric.',
+    body: 'The fairness metric is incremental MAC-layer latency asymmetry at violating windows. It is not throughput or long-run latency equality. SLA violation rates are effectively zero because L_max (VR 5, eMBB 20 steps) is rarely approached, and Jain indices computed on PRB share or latency are near 1 and uninformative.',
+  },
+  {
+    n: 'L5',
+    title: 'The sign condition is local, not universal.',
+    body: 'Observation 1 assumes comparable relative queued loads across slices. Under log-normal load imbalance it predicts the correct penalty direction in 92.5%, 71.5%, and 61.3% of draws for σ = 0.2, 0.5, and 1.0. Load asymmetry can dominate direction even when κ = 1.',
+  },
+  {
+    n: 'L6',
+    title: 'Runtimes are measurements, not guarantees.',
+    body: 'OSQP runtimes are wall-clock values on the authors’ machine: 1.47 ± 0.82 ms at |S| = 2 and 1.44 ± 0.65 ms at |S| = 8. An independent re-run on different hardware reported about 5.4 ms (p99 ≈ 7.2 ms) at |S| = 8, still inside 10 ms, but a reminder that deployment timing must be measured on target hardware.',
+  },
+  {
+    n: 'L7',
+    title: 'Inference covers seed sampling only.',
+    body: 'Seed-level bootstrap intervals quantify variability across the 100 RNG seeds under the locked configuration. They do not cover model or parameter uncertainty, simulator mis-specification, or the exploratory ρ sweep as a family of comparisons.',
+  },
+  {
+    n: 'L8',
+    title: 'Correlation is a burst-mixing parameter.',
+    body: 'ρ mixes a shared shock with private shocks in the burst signal. The induced burst correlation is ρ² / [ρ² + (1 − ρ)²], and the non-monotone patterns reported here are properties of this generator. Other dependence structures could produce different shapes.',
+  },
+];
+
+const toPoints = (text: string) =>
+  text
+    .split(/(?<=\.)\s+(?=[A-Z])/ )
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+const future = [
+  {
+    n: 'F1',
+    title: 'Freshness without an oracle',
+    body: 'Design distributed caps that remain safe under realistic E2 reporting semantics. Matched-lag caps sum to B by construction in the two-slice case; whether a lighter-weight freshness mechanism or limited cross-slice message passing generalises to many slices is open.',
+  },
+  {
+    n: 'F2',
+    title: 'Time-varying and asynchronous lags',
+    body: 'Replace the fixed one-window mismatch with stochastic, per-slice, or congestion-dependent reporting delays, and characterise when stale cross-slice information causes cap-sum overruns versus when it cancels.',
+  },
+  {
+    n: 'F3',
+    title: 'Real traffic and operator traces',
+    body: 'Evaluate on measured 5G/6G traffic and open RAN telemetry with diurnal structure, mobility, and non-stationary bursts. Test whether the overshoot severity and directional bias survive outside synthetic generators.',
+  },
+  {
+    n: 'F4',
+    title: 'Heterogeneous multi-service slices',
+    body: 'Go beyond replicated VR/eMBB pairs to mixed numerologies, service priorities, asymmetric SLAs, and many slices with different spectral efficiencies and queue limits.',
+  },
+  {
+    n: 'F5',
+    title: 'Broader fairness and welfare metrics',
+    body: 'Pair incremental penalties with throughput, worst-slice latency, latency percentiles, SLA attainment, energy, and resource wastage. Report who gains when budget safety is enforced, not only who avoids the penalty.',
+  },
+  {
+    n: 'F6',
+    title: 'Testbed validation inside the control loop',
+    body: 'Benchmark Joint-QP and its closed-form water-filling analogue in a near-RT RIC testbed under real 10 ms loop deadlines, with solver fallbacks, certification of numerical feasibility, and hardware-in-the-loop latency measurements.',
+  },
+  {
+    n: 'F7',
+    title: 'Shield co-design with learning agents',
+    body: 'Study how training and shielding interact when xApps learn under constraints: compare post-decision projection with constrained MARL, and ask when a centralised safety layer is worth its coordination cost.',
+  },
+];
+---
+
+<section class="section section--white" id="limitations" aria-labelledby="limitations-title">
+  <div class="wrap">
+    <SectionHead
+      id="limitations-title"
+      number="05"
+      kicker="Limitations and future research"
+      title="The findings apply within a narrow set of model assumptions."
+    >
+      <ul class="points">
+        <li>The claim is not that centralised projection is universally superior.</li>
+        <li>In this two-slice correlated-burst setting, factored shields with stale cross-slice demand can exceed the shared budget.</li>
+        <li>They impose the larger incremental MAC latency penalty on the lower-efficiency slice.</li>
+        <li>The limits below state where these conclusions stop.</li>
+      </ul>
+    </SectionHead>
+
+    <div class="limits-layout">
+      <div class="limits-col">
+        <div class="subhead">
+          <h3>What this study does not establish</h3>
+          <span class="eyebrow eyebrow--slate">Eight scope limits</span>
+        </div>
+        <ol class="limit-list">
+          {
+            limitations.map((l) => (
+              <li class="limit">
+                <span class="limit-n">{l.n}</span>
+                <div>
+                  <h4>{l.title}</h4>
+                  <ul class="points">
+                    {toPoints(l.body).map((point) => <li>{point}</li>)}
+                  </ul>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <aside class="future-col" aria-labelledby="future-title">
+        <div class="future-head">
+          <p class="future-eyebrow">Open problems</p>
+          <h3 id="future-title">Open directions for future work</h3>
+          <p class="future-lede">
+            Seven directions that would test, refine, or extend the trade-off.
+          </p>
+        </div>
+        <ol class="future-list">
+          {
+            future.map((f) => (
+              <li class="future-item">
+                <span class="future-n">{f.n}</span>
+                <div>
+                  <h4>{f.title}</h4>
+                  <ul class="points">
+                    {toPoints(f.body).map((point) => <li>{point}</li>)}
+                  </ul>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <div class="future-callout">
+          <p class="future-callout-title">What would change the conclusion?</p>
+          <ul class="points">
+            <li>Weak cross-slice correlation, tighter telemetry, or a MAC that isolates misbehaving slices could narrow the gap.</li>
+            <li>These conditions could also change which slice incurs the larger latency penalty.</li>
+            <li>Those are empirical questions this simulation cannot settle.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style>
+  .limits-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    gap: 46px;
+    align-items: start;
+  }
+
+  .limit-list {
+    list-style: none;
+    margin-top: 12px;
+    border-top: 1px solid var(--ink);
+  }
+
+  .limit {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 8px;
+    padding: 18px 0 19px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .limit-n {
+    padding-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--amber-700);
+  }
+
+  .limit h4 {
+    margin: 0 0 5px;
+    font-family: var(--font-serif);
+    font-size: 1.17rem;
+    font-weight: 580;
+    line-height: 1.25;
+    color: var(--ink);
+    letter-spacing: -0.006em;
+    text-wrap: balance;
+  }
+
+  .limit p {
+    font-size: 0.88rem;
+    line-height: 1.66;
+    color: var(--slate-600);
+  }
+
+  /* ---- Future panel ----------------------------------------------------- */
+  .future-col {
+    padding: 32px 32px 28px;
+    background: var(--navy-900);
+    border-radius: var(--radius-md);
+    color: #b8c9d9;
+  }
+
+  .future-eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f0b35d;
+  }
+
+  .future-head h3 {
+    margin-top: 8px;
+    color: #fff;
+    font-size: 1.75rem;
+    line-height: 1.18;
+  }
+
+  .future-lede {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: #a3b8cc;
+  }
+
+  .future-list {
+    list-style: none;
+    margin-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .future-item {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 6px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .future-n {
+    padding-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #7fd8c4;
+  }
+
+  .future-item h4 {
+    margin: 0 0 4px;
+    font-family: var(--font-serif);
+    font-size: 1.06rem;
+    font-weight: 540;
+    line-height: 1.3;
+    color: #f3f7fb;
+    letter-spacing: 0;
+  }
+
+  .future-item p {
+    font-size: 0.84rem;
+    line-height: 1.66;
+    color: #9fb5c9;
+  }
+
+  .future-callout {
+    margin-top: 22px;
+    padding: 16px 18px;
+    background: rgba(255, 255, 255, 0.055);
+    border-left: 2px solid #f0b35d;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .future-callout-title {
+    margin-bottom: 5px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #f0b35d;
+  }
+
+  .future-callout p:last-child {
+    font-size: 0.85rem;
+    line-height: 1.68;
+    color: #b8c9d9;
+  }
+
+  @media (max-width: 980px) {
+    .limits-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 34px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .future-col {
+      padding: 24px 20px 22px;
+    }
+
+    .limit {
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+  }
+</style>

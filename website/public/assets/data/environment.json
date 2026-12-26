@@ -1,0 +1,16 @@
+{
+  "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "cpu_count": 16,
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.1",
+    "scipy": "1.17.0",
+    "seaborn": "0.13.2",
+    "cvxpy": "1.9.2"
+  },
+  "generated_utc": "2026-12-24T13:49:10Z"
+}

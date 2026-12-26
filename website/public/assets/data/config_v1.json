@@ -1,0 +1,39 @@
+{
+  "release": "v1",
+  "description": "Version 1 public-release analysis configuration. Baseline simulator settings are unchanged from the MAPCON 2026 paper; new analyses are collected by additive V1 modules.",
+  "simulation": {
+    "B": 10.0,
+    "T": 200,
+    "n_seeds": 100,
+    "k": {"vr": 1.5, "embb": 1.0},
+    "L_max": {"vr": 5.0, "embb": 20.0},
+    "q_max": 100.0,
+    "rho": 0.8,
+    "burst_prob": 0.15,
+    "burst_amp": 6.0,
+    "a_base": {"vr": 4.0, "embb": 3.0},
+    "b_min": {"vr": 0.0, "embb": 0.0},
+    "b_max": {"vr": 10.0, "embb": 10.0},
+    "ewma_alpha": 0.3,
+    "mac_scheduler": "proportional",
+    "priority_order": ["vr", "embb"],
+    "mac_weights": {"vr": 1.0, "embb": 1.0}
+  },
+  "baseline_rho": 0.8,
+  "baseline_conditions": [
+    ["unshielded", 0.8],
+    ["joint_qp", 0.8],
+    ["per_agent", 0.8]
+  ],
+  "rho_sweep": [0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+  "bootstrap": {
+    "n_boot": 10000,
+    "alpha": 0.05,
+    "seed": 20261224,
+    "unit": "seed",
+    "method": "percentile bootstrap resampling seeds with replacement (ratio metrics resample seed clusters)"
+  },
+  "budget_tol": 1e-09,
+  "delta_ms": 10.0,
+  "seeds": "0..n_seeds-1"
+}

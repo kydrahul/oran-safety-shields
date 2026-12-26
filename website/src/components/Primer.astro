@@ -1,0 +1,120 @@
+---
+const cards = [
+  {
+    n: '01',
+    title: 'The radio access network',
+    body: 'A Radio Access Network (RAN) connects mobile devices to the cellular core network through base stations. Each base station has a limited amount of radio resource per time window, measured in Physical Resource Blocks (PRBs). Every active connection in the cell shares that resource.',
+  },
+  {
+    n: '02',
+    title: 'O-RAN and network slicing',
+    body: 'Open Radio Access Network (O-RAN) splits the radio network’s control software into independent components. A near-real-time RAN Intelligent Controller (near-RT RIC) hosts small control applications called xApps. Each xApp manages a network slice, which is a logical group of users or a service with its own requirements. In this study, two slices share the cell: virtual reality (VR), which needs low latency, and enhanced Mobile Broadband (eMBB), which carries high data volumes. Each xApp sees its own slice’s demand directly, but receives information about the other slice with a delay.',
+  },
+  {
+    n: '03',
+    title: 'The shared PRB constraint',
+    body: 'The cell budget in the baseline is B = 10 PRBs per 10 ms decision window. If the VR xApp requests 6 PRBs and the eMBB xApp requests 5, the combined request is 11 PRBs, which is one PRB more than the MAC (Medium Access Control) scheduler can execute. A safety shield checks the requests before they reach the MAC scheduler. A distributed shield inside each xApp limits only its own slice. A centralised shield observes all requests and enforces the shared constraint.',
+  },
+];
+---
+
+<section class="section section--white" id="primer" aria-labelledby="primer-title">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="section-kicker">
+        <span class="kicker-num">01</span>
+        <span class="kicker-line" aria-hidden="true"></span>
+        <span>Orientation</span>
+      </p>
+      <h2 class="section-title" id="primer-title">One shared PRB budget across independently managed slices.</h2>
+      <div class="section-lede">
+        <p>
+          This study compares two safety shields for O-RAN network slicing. Both receive the same requests
+          from two slices, VR and eMBB, sharing 10 PRBs per 10 ms window.
+        </p>
+      </div>
+    </header>
+
+    <ol class="primer-grid">
+      {
+        cards.map((card) => (
+          <li class="primer-card">
+            <span class="primer-n">{card.n}</span>
+            <h3>{card.title}</h3>
+            <p>{card.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <p class="primer-next">
+      <a href="#how-it-works">Next: how the three mechanisms handle the same requests <span aria-hidden="true">↓</span></a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .primer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    list-style: none;
+  }
+
+  .primer-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 22px 22px 24px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--umber-600);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+
+  .primer-n {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--amber-700);
+  }
+
+  .primer-card h3 {
+    margin-top: 10px;
+    font-size: 1.28rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .primer-card p {
+    margin-top: 12px;
+    color: var(--slate-600);
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+
+  .primer-next {
+    margin-top: 32px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  .primer-next a {
+    font-weight: 650;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .primer-next a:hover {
+    color: var(--teal-700);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 860px) {
+    .primer-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,21 @@
+{
+  "config_path": "D:\\mapcon\\code\\experiments\\v1\\config_v1.json",
+  "runtime_seconds": 456.8591046333313,
+  "n_baseline_episodes": 300,
+  "n_v1_episodes": 600,
+  "n_violation_rows": 18799,
+  "outputs": [
+    "attribution_scenarios.csv",
+    "attribution_stats.csv",
+    "baseline_original_per_seed.csv",
+    "environment.json",
+    "per_agent_per_seed.csv",
+    "per_agent_rho_stats.csv",
+    "per_agent_violations.csv",
+    "run_log.txt",
+    "run_metadata.json",
+    "statistical_report.json",
+    "validation_report.json"
+  ],
+  "completed_utc": "2026-12-24T13:56:46Z"
+}
