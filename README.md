@@ -8,8 +8,7 @@ Rahul Barma, Palak Vastrakar, and Dr. Punya P. Paltani
 IIIT Naya Raipur, Raipur, India
 
 - Research website: <https://kydrahul.github.io/oran-safety-shields/>
-- Paper PDF: <https://kydrahul.github.io/oran-safety-shields/assets/docs/main.pdf>
-- Paper: presented at IEEE MAPCON 2026 (IIM Nagpur, 14–18 December 2026), paper m36783.
+- Paper: IEEE MAPCON 2026 (IIM Nagpur, 14–18 December 2026), paper m36783; the IEEE proceedings are not yet published.
 
 ## Overview
 
@@ -48,7 +47,7 @@ code/
   experiments/          Experiment scripts, recorded results, and summaries
   experiments/v1/       Version 1 report, scripts, results, and figures
 website/                Static two-page research site (Overview and Method & Evidence)
-website/public/         Hosted paper PDF, figures, and recorded data assets
+website/public/         Hosted figures and recorded data assets
 .github/workflows/      GitHub Pages deployment
 ```
 
@@ -59,4 +58,4 @@ The website is a build-time rendered static site with local fonts, figures, and 
 
 ## Publication status
 
-The paper was presented at IEEE MAPCON 2026. The IEEE proceedings are not yet published, so citation details and BibTeX will be added after publication.
+The paper is for IEEE MAPCON 2026. The IEEE proceedings are not yet published, so the paper PDF, citation details and BibTeX are not hosted; citation details and BibTeX will be added after publication.

@@ -14,14 +14,6 @@ const links = [
     external: false,
   },
   {
-    href: `${base}/assets/docs/main.pdf`,
-    tag: 'PDF · IEEE MAPCON 2026 · Paper m36783',
-    title: 'Read the paper',
-    body: 'Four-page IEEE MAPCON 2026 paper: abstract, system model, baseline comparison, correlation sweep, scalability results, and supplementary evaluation.',
-    action: 'Open the PDF',
-    external: true,
-  },
-  {
     href: repoUrl,
     tag: 'GitHub repository',
     title: 'Code, data and Version 1 report',
@@ -38,12 +30,12 @@ const links = [
       id="go-deeper-title"
       number="06"
       kicker="Read next"
-      title="Method & Evidence, the paper, and the GitHub repository."
+      title="Method & Evidence and the GitHub repository."
     >
       <p>
         The overview summarises the main results. Method &amp; Evidence contains the equations, derivations,
-        configuration, baseline table, paper figures, and scope limits. The PDF is the published paper;
-        GitHub contains the simulator, data, and Version 1 report.
+        configuration, baseline table, paper figures, and scope limits. GitHub contains the simulator,
+        data, and Version 1 report.
       </p>
     </SectionHead>
 
@@ -72,8 +64,6 @@ const links = [
     <p class="link-report">
       Direct download:
       <a href={`${base}/assets/docs/REPORT.md`} download>Version 1 report (Markdown)</a>
-      <span aria-hidden="true">·</span>
-      <a href={`${base}/assets/docs/main.pdf`} target="_blank" rel="noopener">paper PDF</a>
     </p>
   </div>
 </section>
@@ -81,7 +71,7 @@ const links = [
 <style>
   .link-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px;
     list-style: none;
   }

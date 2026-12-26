@@ -27,7 +27,7 @@ export const paperFigs: PaperFigure[] = [
     caption:
       'Top: global budget violation rate. Bottom: mean latency for VR (hatched) and eMBB (solid), comparing Uncorrelated and Correlated traffic across four conditions.',
     explain:
-      'In the Correlated panel (\u03c1 = 0.8), Joint-QP reaches 0.00% violations, the factored shield sits at 18.37%, the unshielded greedy proposal at 22.88%, and a full-budget greedy manager at 49.83%. The image itself plots both the uncorrelated and correlated regimes, although the published caption references \u03c1 = 0.8 only.',
+      'In the Correlated panel (\u03c1 = 0.8), Joint-QP reaches 0.00% violations, the factored shield sits at 18.37%, the unshielded greedy proposal at 22.88%, and a full-budget greedy manager at 49.83%. The image itself plots both the uncorrelated and correlated regimes, although the paper caption references \u03c1 = 0.8 only.',
     details: [
       '<strong>Caption–content note.</strong> The paper caption reads “at \u03c1 = 0.8”, while the embedded figure compares Uncorrelated and Correlated panels. The image is reproduced unchanged; the \u03c1 = 0.8 numbers are the Correlated panel.',
       '<strong>Conditions.</strong> Unshielded (q/k), Greedy (Full Budget), Factored (Per-Agent), Joint-QP. All except Greedy (Full Budget) receive the same proposal q_s/k_s; the full-budget manager requests B per slice before local caps.',

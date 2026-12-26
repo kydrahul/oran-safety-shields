@@ -147,7 +147,6 @@ for (const p of allPages) {
   const buttons = anchorsWithClass(header, 'btn-header');
   const navUrls = navLinks.map((t) => attr(t, 'href'));
   const navPlain = toPlain(header);
-  const paperBtn = buttons.find((t) => attr(t, 'href') === paperPdfUrl);
   const ghBtn = buttons.find((t) => attr(t, 'href') === repoUrl);
   const linkOk = (t) => t && attr(t, 'target') === '_blank' && attr(t, 'rel').split(/\s+/).includes('noopener');
   const navOk =
@@ -155,13 +154,14 @@ for (const p of allPages) {
     expectedNavUrls.every((u) => navUrls.includes(u)) &&
     navPlain.includes('Overview') &&
     navPlain.includes('Method & Evidence') &&
-    buttons.length === 2 &&
-    linkOk(paperBtn) &&
+    buttons.length === 1 &&
     linkOk(ghBtn) &&
+    !header.includes(paperPdfUrl) &&
+    !toPlain(header).toLowerCase().includes('paper pdf') &&
     header.includes('brand-text') &&
     !header.includes('brand-mark') &&
     !header.includes('brand-icon');
-  check(`${p.url}: header has 2 page links, a Paper PDF button, a GitHub link, and no brand icon`, navOk, `${navUrls.join(', ')} | ${buttons.map((t) => attr(t, 'href')).join(', ')}`);
+  check(`${p.url}: header has 2 page links, a GitHub link, no PDF link, and no brand icon`, navOk, `${navUrls.join(', ')} | ${buttons.map((t) => attr(t, 'href')).join(', ')}`);
 
   const activeNav = navLinks.filter((t) => attr(t, 'class').split(/\s+/).includes('is-active'));
   const activeBtn = buttons.filter((t) => attr(t, 'class').split(/\s+/).includes('is-active'));
@@ -173,10 +173,10 @@ for (const p of allPages) {
 
   const footer = (p.html.match(/<footer class="site-footer[^"]*"[\s\S]*?<\/footer>/) || [''])[0];
   const footerHrefs = [...footer.matchAll(/<a\b[^>]*>/g)].map((m) => attr(m[0], 'href'));
-  const footerNeeds = [...expectedNavUrls, paperPdfUrl, `${base}/assets/docs/REPORT.md`, repoUrl];
+  const footerNeeds = [...expectedNavUrls, `${base}/assets/docs/REPORT.md`, repoUrl];
   check(
-    `${p.url}: footer links to both pages, the paper PDF, the V1 report and GitHub`,
-    footerNeeds.every((h) => footerHrefs.includes(h)),
+    `${p.url}: footer links to both pages, the V1 report and GitHub, with no PDF link`,
+    footerNeeds.every((h) => footerHrefs.includes(h)) && !footer.includes(paperPdfUrl) && !toPlain(footer).toLowerCase().includes('paper pdf'),
     footerNeeds.filter((h) => !footerHrefs.includes(h)).join(', '),
   );
   check(
@@ -252,13 +252,13 @@ if (base) {
 }
 
 check(
-  'Landing links to Method & Evidence, the paper PDF and the repository',
-  landing.html.includes(`href="${routeUrl('methodology')}"`) && landing.html.includes(`href="${paperPdfUrl}"`) && landing.html.includes(`href="${repoUrl}"`),
+  'Landing links to Method & Evidence and the repository, with no paper PDF',
+  landing.html.includes(`href="${routeUrl('methodology')}"`) && landing.html.includes(`href="${repoUrl}"`) && !landing.html.includes(paperPdfUrl) && !landing.html.includes('.pdf'),
   '',
 );
 check(
-  'Method & Evidence links to the paper PDF, the V1 report and the repository',
-  methodologyPage.html.includes(`href="${paperPdfUrl}"`) && methodologyPage.html.includes(`href="${base}/assets/docs/REPORT.md"`) && methodologyPage.html.includes(`href="${repoUrl}"`),
+  'Method & Evidence links to the V1 report and the repository, with no paper PDF',
+  methodologyPage.html.includes(`href="${base}/assets/docs/REPORT.md"`) && methodologyPage.html.includes(`href="${repoUrl}"`) && !methodologyPage.html.includes(paperPdfUrl) && !methodologyPage.html.includes('.pdf'),
   '',
 );
 
@@ -329,14 +329,14 @@ check(
   (methodologyPage.html.match(/<article class="fig-card/g) || []).length === 3 &&
     (methodologyPage.html.match(/<details class="fig-details"/g) || []).length === 3 &&
     (methodologyPage.html.match(/Technical details<\/summary>/g) || []).length === 3 &&
-    methodologyPage.plain.includes('Published paper figure'),
+    methodologyPage.plain.includes('Paper figure'),
   `cards=${(methodologyPage.html.match(/<article class="fig-card/g) || []).length}`,
 );
 
 /* ------------------------------------------------------------------ */
 /* 4. Downloadable documents, assets and release data                  */
 /* ------------------------------------------------------------------ */
-const documents = ['assets/docs/main.pdf', 'assets/docs/REPORT.md', 'assets/data/validation_report.json', 'assets/data/statistical_report.json'];
+const documents = ['assets/docs/REPORT.md', 'assets/data/validation_report.json', 'assets/data/statistical_report.json'];
 const datasets = [
   'assets/data/per_agent_rho_stats.csv',
   'assets/data/attribution_stats.csv',
@@ -356,13 +356,17 @@ check(`All ${allDownloads.length} bundled documents and research datasets exist 
 const emptyDownloads = allDownloads.filter((f) => exists(f) && fs.statSync(path.join(dist, f)).size === 0);
 check('No bundled document or dataset is empty', emptyDownloads.length === 0, emptyDownloads.join(', '));
 check(
-  'Paper PDF and V1 report are linked from the pages; raw datasets stay available but unlinked',
-  referencedFiles.has('assets/docs/main.pdf') && referencedFiles.has('assets/docs/REPORT.md') && datasets.every((f) => !referencedFiles.has(f)),
+  'Version 1 report is linked from the pages; unpublished paper PDF and raw datasets stay unlinked',
+  referencedFiles.has('assets/docs/REPORT.md') && !referencedFiles.has('assets/docs/main.pdf') && datasets.every((f) => !referencedFiles.has(f)),
   '',
 );
 
-const pdfHead = fs.readFileSync(path.join(dist, 'assets/docs/main.pdf')).subarray(0, 5).toString('latin1');
-check('Paper PDF has a valid PDF header', pdfHead === '%PDF-', pdfHead);
+const pdfFiles = exists('.') ? walk(dist).filter((f) => f.toLowerCase().endsWith('.pdf')).map((f) => path.relative(dist, f).replace(/\\/g, '/')) : [];
+check(
+  'Unpublished paper PDF is absent from dist/ and no page links to or mentions a paper PDF',
+  pdfFiles.length === 0 && allPages.every((p) => !p.html.includes(paperPdfUrl) && !p.html.includes('.pdf') && !p.plain.toLowerCase().includes('paper pdf')),
+  pdfFiles.join(', '),
+);
 
 let valReport = null;
 try {
@@ -390,12 +394,12 @@ check(
   '',
 );
 check(
-  'Hero actions are Read the paper (PDF), GitHub and Explore the findings',
-  heroAnchors.length === 3 &&
-    heroAnchors.includes(paperPdfUrl) &&
+  'Hero actions are GitHub and Explore the findings, with no PDF action',
+  heroAnchors.length === 2 &&
     heroAnchors.includes(repoUrl) &&
     heroAnchors.includes('#findings') &&
-    heroHtml.includes('Read the paper') &&
+    !heroAnchors.includes(paperPdfUrl) &&
+    !heroHtml.includes('Read the paper') &&
     heroHtml.includes('GitHub') &&
     heroHtml.includes('Explore the findings') &&
     heroHtml.includes('target="_blank"') &&
@@ -522,13 +526,14 @@ check(
 
 const deeperHtml = (landing.html.match(/<section[^>]*id="go-deeper"[\s\S]*?<\/section>/) || [''])[0];
 check(
-  'Landing closes with three links: Method & Evidence, paper PDF, GitHub (plus V1 report download)',
-  (deeperHtml.match(/class="link-card"/g) || []).length === 3 &&
+  'Landing closes with two links: Method & Evidence and GitHub (plus V1 report download)',
+  (deeperHtml.match(/class="link-card"/g) || []).length === 2 &&
     toPlain(deeperHtml).includes('Method & Evidence') &&
-    toPlain(deeperHtml).includes('Read the paper') &&
     toPlain(deeperHtml).includes('Code, data and Version 1 report') &&
+    !toPlain(deeperHtml).includes('Read the paper') &&
     deeperHtml.includes(`href="${routeUrl('methodology')}"`) &&
-    deeperHtml.includes(`href="${paperPdfUrl}"`) &&
+    !deeperHtml.includes(paperPdfUrl) &&
+    !deeperHtml.includes('.pdf') &&
     deeperHtml.includes(`href="${repoUrl}"`) &&
     deeperHtml.includes(`href="${base}/assets/docs/REPORT.md"`),
   '',
@@ -596,7 +601,8 @@ check(
     methodologyPage.plain.includes('Budget violations and latency across shielding conditions') &&
     methodologyPage.html.includes('Caption–content note') &&
     methodologyPage.plain.includes('Where the remaining evidence is reported') &&
-    methodologyPage.plain.includes('slice-count scalability table'),
+    methodologyPage.plain.includes('ten Version 1 figures') &&
+    !methodologyPage.plain.includes('Published paper'),
   '',
 );
 check('Detail has only the config and baseline tables (no supplementary or raw-data tables)', (methodologyPage.html.match(/<table\b/g) || []).length === 2, `tables=${(methodologyPage.html.match(/<table\b/g) || []).length}`);
